@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="520" viewBox="0 0 1280 520" font-family="Inter, Segoe UI, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1020"/><stop offset="0.6" stop-color="#151c3d"/><stop offset="1" stop-color="#22143f"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.8" cy="0.2" r="0.6">
+      <stop offset="0" stop-color="#7c5cff" stop-opacity="0.45"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="520" rx="28" fill="url(#bg)"/>
+  <rect width="1280" height="520" rx="28" fill="url(#glow)"/>
+  <g transform="translate(70,70)">
+    <rect width="64" height="64" rx="16" fill="url(#acc)"/>
+    <text x="32" y="42" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">AI</text>
+    <text x="84" y="44" font-size="26" font-weight="700" fill="#e8ecf8">AI Content Studio</text>
+  </g>
+  <text x="70" y="220" font-size="56" font-weight="800" fill="#ffffff">G'oyadan YouTube'gacha</text>
+  <text x="70" y="285" font-size="56" font-weight="800" fill="url(#acc)">bitta ilovada.</text>
+  <text x="70" y="340" font-size="22" fill="#93a0c4">Rasm · Veo video · Claude rejasi · FFmpeg montaj · Shorts va Reels</text>
+  <g font-size="16" font-weight="600" fill="#e8ecf8">
+    <rect x="70" y="390" width="150" height="44" rx="22" fill="#18223f" stroke="#26345e"/><text x="145" y="418" text-anchor="middle">O'zbekcha</text>
+    <rect x="232" y="390" width="130" height="44" rx="22" fill="#18223f" stroke="#26345e"/><text x="297" y="418" text-anchor="middle">Русский</text>
+    <rect x="374" y="390" width="130" height="44" rx="22" fill="#18223f" stroke="#26345e"/><text x="439" y="418" text-anchor="middle">English</text>
+    <rect x="516" y="390" width="190" height="44" rx="22" fill="#18223f" stroke="#26345e"/><text x="611" y="418" text-anchor="middle">Android + Veb</text>
+  </g>
+  <!-- telefon -->
+  <g transform="translate(860,60)">
+    <rect width="250" height="420" rx="36" fill="#0b1020" stroke="#3a4a7e" stroke-width="3"/>
+    <rect x="14" y="16" width="222" height="388" rx="26" fill="#121a33"/>
+    <rect x="95" y="24" width="60" height="8" rx="4" fill="#26345e"/>
+    <text x="30" y="62" font-size="14" font-weight="700" fill="#e8ecf8">Reja (Claude)</text>
+    <g font-size="10" fill="#93a0c4">
+      <rect x="28" y="76" width="194" height="68" rx="10" fill="#18223f"/>
+      <rect x="36" y="84" width="54" height="52" rx="6" fill="url(#acc)" opacity="0.85"/>
+      <text x="98" y="98" fill="#e8ecf8" font-weight="600">#1 · 8 s · fade</text><text x="98" y="114">Buxoro, tong, dron</text><text x="98" y="128">ko'rinishi...</text>
+      <rect x="28" y="152" width="194" height="68" rx="10" fill="#18223f"/>
+      <rect x="36" y="160" width="54" height="52" rx="6" fill="#f59e0b" opacity="0.8"/>
+      <text x="98" y="174" fill="#e8ecf8" font-weight="600">#2 · 6 s · cut</text><text x="98" y="190">Ark qal'asi devori,</text><text x="98" y="204">yaqin plan...</text>
+      <rect x="28" y="228" width="194" height="68" rx="10" fill="#18223f"/>
+      <rect x="36" y="236" width="54" height="52" rx="6" fill="#22c55e" opacity="0.8"/>
+      <text x="98" y="250" fill="#e8ecf8" font-weight="600">#3 · 8 s · dissolve</text><text x="98" y="266">Minorai Kalon,</text><text x="98" y="280">kechki quyosh...</text>
+    </g>
+    <rect x="28" y="312" width="194" height="40" rx="12" fill="url(#acc)"/>
+    <text x="125" y="337" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Yaratish va montaj</text>
+    <rect x="28" y="364" width="194" height="8" rx="4" fill="#0b1020"/><rect x="28" y="364" width="128" height="8" rx="4" fill="url(#acc)"/>
+  </g>
+</svg>
