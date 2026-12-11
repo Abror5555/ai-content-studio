@@ -160,7 +160,7 @@ export default function MontagePage() {
             <input type="range" min={0} max={1.5} step={0.05} value={volume} onChange={(e) => setVolume(Number(e.target.value))} />
           </Field>
           <label className="check">
-            <input type="checkbox" checked={burn} onChange={(e) => setBurn(e.target.checked)} /> {t.planner.burnSubs}
+            <input type="checkbox" checked={burn} onChange={(e) => setBurn(e.target.checked)} /> {t.common.burnSubs}
           </label>
           <button className="primary" disabled={!items.length || running} onClick={render}>{t.montage.render}</button>
           <ErrorBox error={error} />

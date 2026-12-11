@@ -1,15 +1,19 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { type Asset, ApiError, type Job, mediaUrl } from "@/lib/api";
+import { type ReactNode, useEffect, useState } from "react";
+import { type Asset, ApiError, type Job, mediaUrl, type TextProvider } from "@/lib/api";
 import { useLanguages } from "@/lib/hooks";
 import { useApp } from "@/lib/i18n";
+import { useStatus } from "@/lib/status";
 
-export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
     <header className="page-header">
-      <h1>{title}</h1>
-      {subtitle && <p>{subtitle}</p>}
+      <div>
+        <h1>{title}</h1>
+        {subtitle && <p>{subtitle}</p>}
+      </div>
+      {actions && <div className="row-btns">{actions}</div>}
     </header>
   );
 }
@@ -82,6 +86,7 @@ export function AssetView({ asset, actions }: { asset: Asset; actions?: ReactNod
       {asset.kind === "audio" && <audio src={src} controls />}
       <div className="asset-meta">
         <span className="tag">{asset.source}</span>
+        {asset.meta?.demo ? <span className="tag demo">demo</span> : null}
         <span className="prompt" title={asset.prompt}>
           {asset.prompt || asset.filename}
         </span>
@@ -100,5 +105,34 @@ export function AssetGrid({ assets, actions }: { assets: Asset[]; actions?: (a: 
         <AssetView key={a.id} asset={a} actions={actions?.(a)} />
       ))}
     </div>
+  );
+}
+
+const TEXT_LABELS: Record<string, string> = { claude: "Claude (Anthropic)", openai: "ChatGPT (OpenAI)", gemini: "Gemini (Google)" };
+
+/** Matn modeli: ulangan birinchi provayder oldindan tanlanadi. */
+export function useTextProvider(): [TextProvider, (p: TextProvider) => void] {
+  const { status } = useStatus();
+  const [value, setValue] = useState<TextProvider>("claude");
+  const [touched, setTouched] = useState(false);
+  useEffect(() => {
+    if (touched || !status) return;
+    const first = (["claude", "openai", "gemini"] as TextProvider[]).find((p) => status.providers[p]);
+    if (first) setValue(first);
+  }, [status, touched]);
+  return [value, (p) => { setTouched(true); setValue(p); }];
+}
+
+export function TextModelSelect({ value, onChange }: { value: TextProvider; onChange: (p: TextProvider) => void }) {
+  const { t } = useApp();
+  const { status } = useStatus();
+  return (
+    <Field label={t.common.textModel}>
+      <select value={value} onChange={(e) => onChange(e.target.value as TextProvider)}>
+        {Object.entries(TEXT_LABELS).map(([id, label]) => (
+          <option key={id} value={id}>{label}{status && !status.providers[id] ? ` · ${t.common.demo}` : ""}</option>
+        ))}
+      </select>
+    </Field>
   );
 }

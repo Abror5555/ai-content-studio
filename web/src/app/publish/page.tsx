@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AssetView, Card, ContentLanguageSelect, ErrorBox, errorText, Field, JobBar, PageHeader } from "@/components/ui";
+import { AssetView, Card, ContentLanguageSelect, ErrorBox, errorText, Field, JobBar, PageHeader, TextModelSelect, useTextProvider } from "@/components/ui";
 import { api, type Job, post, waitForJob } from "@/lib/api";
 import { useAssets } from "@/lib/hooks";
 import { useApp } from "@/lib/i18n";
@@ -15,6 +15,7 @@ export default function PublishPage() {
   const { assets } = useAssets();
   const [assetId, setAssetId] = useState("");
   const [lang, setLang] = useState(settings.contentLanguage);
+  const [textProvider, setTextProvider] = useTextProvider();
   const [summary, setSummary] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -62,7 +63,7 @@ export default function PublishPage() {
     setError("");
     try {
       const m = await post<{ title: string; description: string; tags: string[]; instagram_caption: string }>("/api/metadata", {
-        summary: summary || asset?.prompt || "", content_language: lang, platform: "youtube",
+        summary: summary || asset?.prompt || "", content_language: lang, platform: "youtube", provider: textProvider,
       });
       setTitle(m.title);
       setDescription(m.description);
@@ -107,6 +108,7 @@ export default function PublishPage() {
         <Field label={t.publish.summary}>
           <textarea rows={2} value={summary} onChange={(e) => setSummary(e.target.value)} />
         </Field>
+        <TextModelSelect value={textProvider} onChange={setTextProvider} />
         <button disabled={busy || !(summary || asset)} onClick={writeMeta}>{busy ? t.common.generating : t.publish.writeWithClaude}</button>
         <ErrorBox error={error} />
       </Card>

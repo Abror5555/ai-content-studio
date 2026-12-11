@@ -29,6 +29,7 @@ class ClipSpec:
     duration: float | None = None  # rasm uchun majburiy, video uchun qisqartirish
     transition: str = "cut"  # shu klipga kirishdagi o'tish
     caption: str = ""
+    audio: Path | None = None  # sahna ovozi (diktor): klip ovozini almashtiradi
 
 
 @dataclass
@@ -69,63 +70,91 @@ def has_audio(path: Path) -> bool:
 
 
 def _normalize(clip: ClipSpec, out: Path, size: tuple[int, int]) -> float:
+    """Klipni yagona o'lcham/FPS/audio formatiga keltiradi.
+
+    Rasm: sekin zoom (Ken Burns). Video: kerak bo'lsa oxirgi kadr bilan uzaytiriladi.
+    Sahna ovozi (clip.audio) bo'lsa, u klip ovozi o'rniga qo'yiladi.
+    """
     w, h = size
-    fit = (
-        f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
-        f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={FPS},format=yuv420p"
-    )
+    dur = float(clip.duration) if clip.duration else None
     if clip.kind == "image":
-        dur = float(clip.duration or 4)
+        dur = dur or 4.0
         frames = int(dur * FPS)
         vf = (
             f"scale={w * 2}:{h * 2}:force_original_aspect_ratio=increase,crop={w * 2}:{h * 2},"
             f"zoompan=z='min(zoom+0.0008,1.12)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={w}x{h}:fps={FPS},"
             "setsar=1,format=yuv420p"
         )
-        cmd = [
-            "ffmpeg", "-y", "-loop", "1", "-i", str(clip.path),
-            "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
-            "-vf", vf, "-t", f"{dur}", "-shortest",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-            "-c:a", "aac", "-ar", "48000", "-ac", "2", str(out),
-        ]
+        cmd = ["ffmpeg", "-y", "-loop", "1", "-i", str(clip.path)]
+        video_map = "0:v:0"
+        src_audio = None
     else:
+        src_len = probe_duration(clip.path)
+        pad = max(0.0, (dur or src_len) - src_len)
+        vf = (
+            f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
+            f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={FPS},"
+            + (f"tpad=stop_mode=clone:stop_duration={pad:.3f}," if pad > 0.05 else "")
+            + "format=yuv420p"
+        )
+        dur = dur or src_len
         cmd = ["ffmpeg", "-y", "-i", str(clip.path)]
-        audio = has_audio(clip.path)
-        if not audio:
-            cmd += ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"]
-        if clip.duration:
-            cmd += ["-t", f"{float(clip.duration)}"]
-        cmd += ["-vf", fit, "-map", "0:v:0", "-map", "0:a:0" if audio else "1:a:0"]
-        if not audio:
-            cmd += ["-shortest"]
-        cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-                "-c:a", "aac", "-ar", "48000", "-ac", "2", str(out)]
+        video_map = "0:v:0"
+        src_audio = "0:a:0" if has_audio(clip.path) else None
+
+    if clip.audio:
+        cmd += ["-i", str(clip.audio)]
+        audio_map, af = "1:a:0", ["-af", "apad"]
+    elif src_audio:
+        audio_map, af = src_audio, ["-af", "apad"]
+    else:
+        cmd += ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"]
+        audio_map, af = "1:a:0", []
+    cmd += ["-vf", vf, *af, "-map", video_map, "-map", audio_map, "-t", f"{dur:.3f}",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+            "-c:a", "aac", "-ar", "48000", "-ac", "2", str(out)]
     _run(cmd)
     return probe_duration(out)
 
 
 def build_filter(durations: list[float], transitions: list[str]) -> tuple[str, float]:
     """xfade/acrossfade va concat zanjirini quradi. transitions[i] i-klipga kirish o'tishi."""
-    parts: list[str] = []
-    cur_v, cur_a, cur_len = "[0:v]", "[0:a]", durations[0]
+    # Barcha kirishlarni bitta vaqt bazasiga keltiramiz: concat va xfade aralashganda
+    # ffmpeg "timebase do not match" xatosini bermasligi uchun.
+    parts: list[str] = [f"[{i}:v]settb=AVTB[s{i}]" for i in range(len(durations))]
+    cur_v, cur_a, cur_len = "[s0]", "[0:a]", durations[0]
     for i in range(1, len(durations)):
         t = transitions[i] if transitions[i] in XFADE else "cut"
         nv, na = f"[v{i}]", f"[a{i}]"
         if t == "cut":
-            parts.append(f"{cur_v}{cur_a}[{i}:v][{i}:a]concat=n=2:v=1:a=1{nv}{na}")
+            parts.append(f"{cur_v}{cur_a}[s{i}][{i}:a]concat=n=2:v=1:a=1[c{i}]{na}")
+            parts.append(f"[c{i}]settb=AVTB{nv}")
             cur_len += durations[i]
         else:
             d = min(TRANSITION_SECONDS, durations[i] / 2, cur_len / 2)
             off = max(0.0, cur_len - d)
             xf = "fade" if t == "dissolve" else t
-            parts.append(f"{cur_v}[{i}:v]xfade=transition={xf}:duration={d:.3f}:offset={off:.3f}{nv}")
+            parts.append(f"{cur_v}[s{i}]xfade=transition={xf}:duration={d:.3f}:offset={off:.3f}{nv}")
             parts.append(f"{cur_a}[{i}:a]acrossfade=d={d:.3f}{na}")
             cur_len += durations[i] - d
         cur_v, cur_a = nv, na
     parts.append(f"{cur_v}null[vout]")
     parts.append(f"{cur_a}anull[aout]")
     return ";".join(parts), cur_len
+
+
+def _chunks(text: str, max_words: int = 9) -> list[str]:
+    """Uzun matnni subtitr uchun qisqa bo'laklarga ajratadi."""
+    words = text.split()
+    out, cur = [], []
+    for wd in words:
+        cur.append(wd)
+        if len(cur) >= max_words or (len(cur) >= 4 and wd[-1:] in ".!?;:…"):
+            out.append(" ".join(cur))
+            cur = []
+    if cur:
+        out.append(" ".join(cur))
+    return out
 
 
 def srt_from_captions(durations: list[float], captions: list[str]) -> str:
@@ -138,9 +167,14 @@ def srt_from_captions(durations: list[float], captions: list[str]) -> str:
 
     lines, t, n = [], 0.0, 1
     for dur, cap in zip(durations, captions):
-        if cap.strip():
-            lines.append(f"{n}\n{ts(t)} --> {ts(t + dur)}\n{cap.strip()}\n")
+        parts = _chunks(cap.strip()) if cap.strip() else []
+        total_words = sum(len(x.split()) for x in parts) or 1
+        cur = t
+        for part in parts:
+            span = dur * len(part.split()) / total_words
+            lines.append(f"{n}\n{ts(cur)} --> {ts(cur + span)}\n{part}\n")
             n += 1
+            cur += span
         t += dur
     return "\n".join(lines)
 

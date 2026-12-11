@@ -2,26 +2,29 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AssetGrid, Card, ErrorBox, errorText, PageHeader } from "@/components/ui";
-import { api, type Job } from "@/lib/api";
+import Icon from "@/components/Icon";
+import { AssetGrid, Card, ErrorBox, errorText } from "@/components/ui";
+import { api, type Job, mediaUrl, type ProjectSummary } from "@/lib/api";
 import { useAssets } from "@/lib/hooks";
-import { useApp } from "@/lib/i18n";
+import { fmt, useApp } from "@/lib/i18n";
+import { useStatus } from "@/lib/status";
 
 const PROVIDER_LABELS: Record<string, string> = {
-  claude: "Claude", openai: "OpenAI", gemini: "Gemini", veo: "Veo", youtube: "YouTube", instagram: "Instagram",
+  claude: "Claude", openai: "ChatGPT / OpenAI", gemini: "Gemini", veo: "Veo", seedance: "Seedance (BytePlus)",
+  youtube: "YouTube", instagram: "Instagram",
 };
 
 export default function Dashboard() {
   const { t } = useApp();
-  const [providers, setProviders] = useState<Record<string, boolean> | null>(null);
-  const [ffmpeg, setFfmpeg] = useState(true);
+  const { status } = useStatus();
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [error, setError] = useState("");
   const { assets } = useAssets();
 
   useEffect(() => {
-    api<{ providers: Record<string, boolean>; ffmpeg: boolean }>("/api/providers")
-      .then((d) => { setProviders(d.providers); setFfmpeg(d.ffmpeg); })
+    api<{ projects: ProjectSummary[] }>("/api/studio/projects")
+      .then((d) => setProjects(d.projects))
       .catch((e) => setError(errorText(e, t.common.backendOffline)));
     const load = () => api<{ jobs: Job[] }>("/api/jobs").then((d) => setJobs(d.jobs)).catch(() => {});
     load();
@@ -29,44 +32,95 @@ export default function Dashboard() {
     return () => clearInterval(id);
   }, [t.common.backendOffline]);
 
+  const assetById = Object.fromEntries(assets.map((a) => [a.id, a]));
+
   return (
     <>
-      <PageHeader title={t.dashboard.title} subtitle={t.dashboard.subtitle} />
+      <section className="hero">
+        <h1>{t.dashboard.heroTitle}</h1>
+        <p>{t.dashboard.heroText}</p>
+        <Link className="btn primary big" href="/studio/"><Icon name="sparkles" size={17} /> {t.dashboard.newFilm}</Link>
+        <div className="hero-art"><span /><span /><span /></div>
+      </section>
       <ErrorBox error={error} />
-      <div className="row3">
-        <Link className="quick" href="/images/">▣ {t.dashboard.qsImage}</Link>
-        <Link className="quick" href="/planner/">✦ {t.dashboard.qsShort}</Link>
-        <Link className="quick" href="/montage/">✂ {t.dashboard.qsMontage}</Link>
-      </div>
-      <Card>
-        <h2>{t.dashboard.providers}</h2>
-        <div className="chips">
-          {providers &&
-            Object.entries(providers).map(([k, v]) => (
-              <span key={k} className={`chip ${v ? "ok" : "off"}`}>
-                {PROVIDER_LABELS[k] ?? k}: {v ? t.common.configured : t.common.notConfigured}
-              </span>
-            ))}
-          {providers && <span className={`chip ${ffmpeg ? "ok" : "off"}`}>FFmpeg: {ffmpeg ? t.common.configured : t.common.notConfigured}</span>}
+      {status?.demo && (
+        <div className="notice">
+          <Icon name="key" size={16} /> {t.dashboard.demoBanner}{" "}
+          <Link href="/settings/"><b>{t.dashboard.setupKeys}</b></Link>
         </div>
-      </Card>
-      {jobs.length > 0 && (
-        <Card>
-          <h2>{t.dashboard.jobs}</h2>
-          <ul className="joblist">
-            {jobs.slice(0, 8).map((j) => (
-              <li key={j.id}>
-                <span className={`dot ${j.status}`} /> <b>{j.kind}</b> {j.title} <span className="muted">{Math.round(j.progress * 100)}%</span>
-                {j.error && <span className="error-inline"> {j.error}</span>}
-              </li>
-            ))}
-          </ul>
-        </Card>
       )}
-      <Card>
-        <h2>{t.dashboard.recent}</h2>
-        <AssetGrid assets={assets.slice(0, 8)} />
-      </Card>
+      {status && !status.ffmpeg && <div className="error"><Icon name="alert" size={16} /> {t.dashboard.ffmpegMissing}</div>}
+      <div className="quick-grid">
+        <Link className="quick" href="/images/"><span className="qi"><Icon name="image" /></span>{t.dashboard.qsImage}</Link>
+        <Link className="quick" href="/videos/"><span className="qi"><Icon name="video" /></span>{t.dashboard.qsVideo}</Link>
+        <Link className="quick" href="/montage/"><span className="qi"><Icon name="scissors" /></span>{t.dashboard.qsMontage}</Link>
+      </div>
+      <div className="dash-grid">
+        <div>
+          <Card>
+            <div className="card-head">
+              <h2><Icon name="film" /> {t.dashboard.projects}</h2>
+              <Link href="/studio/" className="btn ghost">{t.nav.studio} <Icon name="arrowRight" size={14} /></Link>
+            </div>
+            {projects.length === 0 && <p className="muted">{t.studio.noProjects}</p>}
+            <div className="project-list">
+              {projects.slice(0, 6).map((p) => {
+                const cover = p.cover_asset_id ? assetById[p.cover_asset_id] : null;
+                return (
+                  <Link key={p.id} className="project-item" href={`/studio/?p=${p.id}`}>
+                    <span className="cover" style={cover?.kind === "image" ? { backgroundImage: `url(${mediaUrl(cover)})` } : undefined} />
+                    <span className="pi-text">
+                      <b>{p.title || "—"}</b>
+                      <small>
+                        {fmt(t.studio.scenesCount, { n: p.scenes })}
+                        {p.output_asset_id ? ` · ${t.studio.ready}` : ""}
+                        {p.demo ? ` · ${t.common.demo}` : ""}
+                      </small>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </Card>
+          <Card>
+            <h2><Icon name="library" /> {t.dashboard.recent}</h2>
+            <AssetGrid assets={assets.slice(0, 6)} />
+          </Card>
+        </div>
+        <div>
+          <Card>
+            <h2><Icon name="globe" /> {t.dashboard.providers}</h2>
+            <div className="stats">
+              {status && Object.entries(status.providers).map(([k, v]) => (
+                <div className="stat" key={k}>
+                  <span>{PROVIDER_LABELS[k] ?? k}</span>
+                  <span className={`pill ${v ? "ok" : ""}`}>{v ? t.common.configured : t.common.notConfigured}</span>
+                </div>
+              ))}
+              {status && (
+                <div className="stat">
+                  <span>FFmpeg</span>
+                  <span className={`pill ${status.ffmpeg ? "ok" : "warn"}`}>{status.ffmpeg ? t.common.configured : t.common.notConfigured}</span>
+                </div>
+              )}
+            </div>
+          </Card>
+          {jobs.length > 0 && (
+            <Card>
+              <h2><Icon name="clock" /> {t.dashboard.jobs}</h2>
+              <ul className="joblist">
+                {jobs.slice(0, 8).map((j) => (
+                  <li key={j.id}>
+                    <span className={`dot ${j.status}`} /> <b>{j.title || j.kind}</b>{" "}
+                    <span className="muted">{Math.round(j.progress * 100)}%</span>
+                    {j.error && <span className="error-inline"> {j.error}</span>}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </div>
+      </div>
     </>
   );
 }

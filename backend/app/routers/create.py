@@ -1,78 +1,83 @@
-"""Rasm, video va Claude reja/prompt endpointlari."""
+"""Rasm, video, prompt, reja va metama'lumot endpointlari.
+
+Kalit kiritilmagan provayderlar avtomatik ravishda demo (test) rejimida ishlaydi:
+xato o'rniga namunaviy natija qaytadi va javobda `demo: true` bo'ladi.
+"""
 from fastapi import APIRouter, HTTPException
 
 from .. import jobs, storage
 from ..schemas import EnhanceRequest, GenerateScenesRequest, ImageRequest, MetadataRequest, PlanRequest, VideoRequest
-from ..services import claude, gemini, openai_images
-from ..services.claude import ClaudeNotConfigured
+from ..services import images, script, tts, video_providers
 from .montage import start_render
 
 router = APIRouter(prefix="/api", tags=["create"])
 
 
-def _claude_call(fn, *args, **kwargs):
+def _call(fn, *args, **kwargs):
     try:
         return fn(*args, **kwargs)
-    except ClaudeNotConfigured as exc:
-        raise HTTPException(400, str(exc)) from exc
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(502, f"Claude xatosi: {exc}") from exc
+        raise HTTPException(502, f"AI xizmati xatosi: {exc}") from exc
 
 
 @router.post("/prompts/enhance")
 def enhance(req: EnhanceRequest):
-    return _claude_call(claude.enhance_prompt, req.idea, target=req.target,
-                        content_language=req.content_language, style=req.style)
+    return _call(script.enhance_prompt, req.idea, target=req.target, content_language=req.content_language,
+                 style=req.style, provider=req.provider)
 
 
 @router.post("/images/generate")
 def generate_image(req: ImageRequest):
     prompt = req.prompt
     if req.enhance:
-        prompt = _claude_call(claude.enhance_prompt, req.prompt, target="image",
-                              content_language=req.content_language, style=req.style)["prompt"]
-    try:
-        if req.provider == "openai":
-            images = openai_images.generate(prompt, aspect_ratio=req.aspect_ratio, n=req.n)
-        else:
-            images = []
-            for _ in range(req.n):
-                images.extend(gemini.generate_image(prompt, aspect_ratio=req.aspect_ratio))
-    except Exception as exc:  # noqa: BLE001
-        raise HTTPException(502, str(exc)) from exc
-    assets = [storage.save_bytes(img, "png", source=req.provider, prompt=prompt,
-                                 meta={"aspect_ratio": req.aspect_ratio}) for img in images]
-    return {"prompt": prompt, "assets": assets}
+        prompt = _call(script.enhance_prompt, req.prompt, target="image", content_language=req.content_language,
+                       style=req.style, provider=req.text_provider)["prompt"]
+    imgs, demo = _call(images.generate, prompt, provider=req.provider, aspect_ratio=req.aspect_ratio, n=req.n)
+    assets = [storage.save_bytes(img, "png", source="demo" if demo else req.provider, prompt=prompt,
+                                 meta={"aspect_ratio": req.aspect_ratio, "demo": demo}) for img in imgs]
+    return {"prompt": prompt, "assets": assets, "demo": demo}
 
 
-def _veo_job(prompt: str, aspect: str, duration: int, negative: str, meta: dict):
-    def run(ctx: jobs.JobContext) -> dict:
-        data = gemini.generate_video(prompt, aspect_ratio=aspect, duration_seconds=duration,
-                                     negative_prompt=negative, on_progress=ctx.progress)
-        return {"asset": storage.save_bytes(data, "mp4", source="veo", prompt=prompt, meta=meta)}
-    return run
+@router.get("/video-providers")
+def list_video_providers():
+    return {"providers": video_providers.catalog()}
+
+
+@router.get("/tts/voices")
+def list_voices():
+    return {"voices": tts.VOICES, "default": tts.DEFAULT_VOICE}
 
 
 @router.post("/videos/generate")
 def generate_video(req: VideoRequest):
     prompt = req.prompt
     if req.enhance:
-        prompt = _claude_call(claude.enhance_prompt, req.prompt, target="video",
-                              content_language=req.content_language)["prompt"]
-    job = jobs.submit("veo", _veo_job(prompt, req.aspect_ratio, req.duration_seconds, req.negative_prompt,
-                                      {"aspect_ratio": req.aspect_ratio}), title=req.prompt[:80])
+        prompt = _call(script.enhance_prompt, req.prompt, target="video", content_language=req.content_language,
+                       provider=req.text_provider)["prompt"]
+
+    def run(ctx: jobs.JobContext) -> dict:
+        data, demo = video_providers.generate(req.provider, prompt, aspect_ratio=req.aspect_ratio,
+                                              duration=req.duration_seconds, resolution=req.resolution,
+                                              on_progress=ctx.progress)
+        return {"asset": storage.save_bytes(data, "mp4", source="demo" if demo else req.provider, prompt=prompt,
+                                            meta={"aspect_ratio": req.aspect_ratio, "demo": demo}), "demo": demo}
+
+    job = jobs.submit(req.provider, run, title=req.prompt[:80])
     return {"job": job, "prompt": prompt}
 
 
 @router.post("/plans")
 def plan(req: PlanRequest):
-    return _claude_call(claude.plan_video, req.topic, content_language=req.content_language,
-                        target_seconds=req.target_seconds, fmt=req.format, style=req.style)
+    return _call(script.write_script, req.topic, provider=req.provider, fmt=req.format,
+                 target_seconds=req.target_seconds, content_language=req.content_language, style=req.style,
+                 max_scene_seconds=8)
 
 
 @router.post("/plans/generate")
 def generate_scenes(req: GenerateScenesRequest):
-    """Rejadagi har bir sahna uchun Veo klip yaratadi, so'ng (ixtiyoriy) avtomatik montaj qiladi."""
+    """Rejadagi har bir sahna uchun video klip yaratadi, so'ng (ixtiyoriy) avtomatik montaj qiladi."""
     aspect = "9:16" if req.format == "short" else "16:9"
 
     def run(ctx: jobs.JobContext) -> dict:
@@ -81,10 +86,10 @@ def generate_scenes(req: GenerateScenesRequest):
         for i, scene in enumerate(req.scenes):
             def sub(p: float, msg: str, i=i):
                 ctx.progress((i + p) / (n + 1), f"Sahna {i + 1}/{n}: {msg}")
-            data = gemini.generate_video(scene.video_prompt, aspect_ratio=aspect,
-                                         duration_seconds=scene.duration_seconds, on_progress=sub)
-            asset = storage.save_bytes(data, "mp4", source="veo", prompt=scene.video_prompt,
-                                       meta={"scene": scene.index})
+            data, demo = video_providers.generate(req.video_provider, scene.video_prompt, aspect_ratio=aspect,
+                                                  duration=scene.duration_seconds, on_progress=sub)
+            asset = storage.save_bytes(data, "mp4", source="demo" if demo else req.video_provider,
+                                       prompt=scene.video_prompt, meta={"scene": scene.index, "demo": demo})
             clips.append({"asset_id": asset["id"], "transition": scene.transition,
                           "caption": scene.on_screen_text or scene.narration})
         result: dict = {"clips": clips}
@@ -101,5 +106,5 @@ def generate_scenes(req: GenerateScenesRequest):
 
 @router.post("/metadata")
 def metadata(req: MetadataRequest):
-    return _claude_call(claude.write_metadata, req.summary, content_language=req.content_language,
-                        platform=req.platform)
+    return _call(script.write_metadata, req.summary, content_language=req.content_language,
+                 platform=req.platform, provider=req.provider)

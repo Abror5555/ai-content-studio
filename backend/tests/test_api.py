@@ -29,9 +29,9 @@ def test_languages(client):
     assert {"uz", "ru", "en"} <= set(codes)
 
 
-def test_enhance_needs_key(client):
+def test_enhance_demo_without_key(client):
     r = client.post("/api/prompts/enhance", json={"idea": "tog'dagi qal'a"})
-    assert r.status_code == 400
+    assert r.status_code == 200 and r.json()["demo"] is True
 
 
 def _make(tmp: Path, name: str, args: list[str]) -> Path:

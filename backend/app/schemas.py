@@ -3,6 +3,11 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Aspect = Literal["1:1", "9:16", "16:9"]
+TextProvider = Literal["claude", "openai", "gemini"]
+ImageProvider = Literal["openai", "gemini"]
+VoiceProvider = Literal["openai", "gemini"]
+VideoProvider = Literal["veo", "seedance_flash", "seedance"]
+Transition = Literal["cut", "fade", "dissolve", "slideleft", "wipeleft"]
 
 
 class EnhanceRequest(BaseModel):
@@ -10,38 +15,44 @@ class EnhanceRequest(BaseModel):
     target: Literal["image", "video"] = "image"
     content_language: str = "uz"
     style: str = ""
+    provider: TextProvider = "claude"
 
 
 class ImageRequest(BaseModel):
     prompt: str = Field(min_length=2, max_length=4000)
-    provider: Literal["openai", "gemini"] = "gemini"
+    provider: ImageProvider = "gemini"
     aspect_ratio: Aspect = "1:1"
     n: int = Field(1, ge=1, le=4)
     enhance: bool = False
+    text_provider: TextProvider = "claude"
     content_language: str = "uz"
     style: str = ""
 
 
 class VideoRequest(BaseModel):
     prompt: str = Field(min_length=2, max_length=4000)
-    aspect_ratio: Literal["9:16", "16:9"] = "9:16"
-    duration_seconds: int = Field(8, ge=4, le=8)
+    provider: VideoProvider = "veo"
+    aspect_ratio: Literal["9:16", "16:9", "1:1"] = "9:16"
+    duration_seconds: int = Field(8, ge=4, le=30)
+    resolution: Literal["480p", "720p", "1080p"] = "720p"
     negative_prompt: str = ""
     enhance: bool = False
+    text_provider: TextProvider = "claude"
     content_language: str = "uz"
 
 
 class PlanRequest(BaseModel):
     topic: str = Field(min_length=2, max_length=4000)
     format: Literal["short", "long"] = "short"
-    target_seconds: int = Field(30, ge=8, le=600)
+    target_seconds: int = Field(30, ge=8, le=1800)
     content_language: str = "uz"
     style: str = ""
+    provider: TextProvider = "claude"
 
 
 class Scene(BaseModel):
     index: int = 0
-    duration_seconds: int = Field(8, ge=4, le=8)
+    duration_seconds: int = Field(8, ge=4, le=30)
     video_prompt: str
     narration: str = ""
     on_screen_text: str = ""
@@ -51,6 +62,7 @@ class Scene(BaseModel):
 class GenerateScenesRequest(BaseModel):
     scenes: list[Scene]
     format: Literal["short", "long"] = "short"
+    video_provider: VideoProvider = "veo"
     auto_render: bool = True
     burn_subtitles: bool = True
     music_asset_id: str | None = None
@@ -61,6 +73,7 @@ class MontageClip(BaseModel):
     duration: float | None = Field(None, gt=0, le=600)
     transition: Literal["cut", "fade", "dissolve", "slideleft", "wipeleft"] = "cut"
     caption: str = ""
+    audio_asset_id: str | None = None
 
 
 class MontageRequest(BaseModel):
@@ -77,6 +90,7 @@ class MetadataRequest(BaseModel):
     summary: str = Field(min_length=2, max_length=6000)
     content_language: str = "uz"
     platform: Literal["youtube", "instagram"] = "youtube"
+    provider: TextProvider = "claude"
 
 
 class YouTubeUploadRequest(BaseModel):
@@ -93,3 +107,68 @@ class YouTubeUploadRequest(BaseModel):
 class InstagramPublishRequest(BaseModel):
     asset_id: str
     caption: str = ""
+
+
+# --- Studiya (ssenariy -> sahnalar -> to'liq tayyorlash) ---
+
+class ScriptRequest(BaseModel):
+    topic: str = Field(min_length=2, max_length=6000)
+    provider: TextProvider = "claude"
+    format: Literal["short", "long"] = "long"
+    target_seconds: int = Field(180, ge=15, le=1800)
+    content_language: str = "uz"
+    audience: Literal["kids", "family", "adults"] = "family"
+    genre: str = Field("", max_length=200)
+    style: str = Field("", max_length=500)
+    max_scene_seconds: int = Field(10, ge=4, le=30)
+
+
+class StudioScene(BaseModel):
+    id: str | None = None
+    duration_seconds: float = Field(6, ge=2, le=60)
+    location: str = ""
+    mood: str = ""
+    image_prompt: str = ""
+    video_prompt: str = ""
+    narration: str = ""
+    on_screen_text: str = ""
+    transition: Transition = "cut"
+    image_asset_id: str | None = None
+    audio_asset_id: str | None = None
+    video_asset_id: str | None = None
+
+
+class ProjectUpdate(BaseModel):
+    title: str | None = Field(None, max_length=200)
+    description: str | None = None
+    style_guide: str | None = None
+    scenes: list[StudioScene] | None = Field(None, max_length=300)
+
+
+class SceneAction(BaseModel):
+    image_provider: ImageProvider = "gemini"
+    voice_provider: VoiceProvider = "openai"
+    voice: str = ""
+    voice_style: str = ""
+    video_provider: VideoProvider = "seedance_flash"
+    resolution: Literal["480p", "720p", "1080p"] = "720p"
+
+
+class ProduceRequest(BaseModel):
+    mode: Literal["auto", "manual"] = "auto"
+    image_provider: ImageProvider = "gemini"
+    voice_provider: VoiceProvider | Literal["none"] = "openai"
+    voice: str = ""
+    voice_style: str = ""
+    video_provider: VideoProvider | Literal["none"] = "none"
+    resolution: Literal["480p", "720p", "1080p"] = "720p"
+    burn_subtitles: bool = True
+    music_asset_id: str | None = None
+    music_volume: float = Field(0.18, ge=0, le=1)
+    regenerate: bool = False
+
+
+class SetupKeysRequest(BaseModel):
+    keys: dict[str, str] = {}
+    clear: list[str] = []
+    onboarded: bool | None = None

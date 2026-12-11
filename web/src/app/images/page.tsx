@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AssetGrid, Card, ContentLanguageSelect, ErrorBox, errorText, Field, PageHeader } from "@/components/ui";
+import { AssetGrid, Card, ContentLanguageSelect, ErrorBox, errorText, Field, PageHeader, TextModelSelect, useTextProvider } from "@/components/ui";
 import { type Asset, post } from "@/lib/api";
 import { useApp } from "@/lib/i18n";
 
@@ -15,6 +15,8 @@ export default function ImagesPage() {
   const [enhance, setEnhance] = useState(true);
   const [style, setStyle] = useState("");
   const [lang, setLang] = useState(settings.contentLanguage);
+  const [textProvider, setTextProvider] = useTextProvider();
+  const [demo, setDemo] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [usedPrompt, setUsedPrompt] = useState("");
@@ -26,9 +28,10 @@ export default function ImagesPage() {
     setBusy(true);
     setError("");
     try {
-      const r = await post<{ prompt: string; assets: Asset[] }>("/api/images/generate", {
-        prompt, provider, aspect_ratio: aspect, n, enhance, content_language: lang, style,
+      const r = await post<{ prompt: string; assets: Asset[]; demo?: boolean }>("/api/images/generate", {
+        prompt, provider, aspect_ratio: aspect, n, enhance, content_language: lang, style, text_provider: textProvider,
       });
+      setDemo(Boolean(r.demo));
       setUsedPrompt(r.prompt);
       setResults((prev) => [...r.assets, ...prev]);
     } catch (e) {
@@ -72,10 +75,12 @@ export default function ImagesPage() {
         <label className="check">
           <input type="checkbox" checked={enhance} onChange={(e) => setEnhance(e.target.checked)} /> {t.common.enhance}
         </label>
+        {enhance && <TextModelSelect value={textProvider} onChange={setTextProvider} />}
         <button className="primary" disabled={busy || prompt.trim().length < 2} onClick={run}>
           {busy ? t.common.generating : t.common.generate}
         </button>
         <ErrorBox error={error} />
+        {demo && <div className="notice">{t.common.demoResult}</div>}
         {usedPrompt && <p className="muted small">{t.common.prompt}: {usedPrompt}</p>}
       </Card>
       <AssetGrid

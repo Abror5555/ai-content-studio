@@ -18,7 +18,9 @@ def health():
 
 @router.get("/providers")
 def providers():
-    return {"providers": get_settings().providers(), "ffmpeg": ffmpeg_available()}
+    p = get_settings().providers()
+    return {"providers": p, "ffmpeg": ffmpeg_available(),
+            "demo": not any(p[k] for k in ("claude", "openai", "gemini"))}
 
 
 @router.get("/languages")

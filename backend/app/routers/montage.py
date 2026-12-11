@@ -7,6 +7,15 @@ from ..services import montage
 router = APIRouter(prefix="/api", tags=["montage"])
 
 
+def _audio_path(asset_id: str | None):
+    if not asset_id:
+        return None
+    a = storage.get(asset_id)
+    if not a or a["kind"] not in ("audio", "video"):
+        raise HTTPException(400, f"Sahna ovozi topilmadi: {asset_id}")
+    return storage.path_of(asset_id)
+
+
 def _build_spec(clips: list[dict], fmt: str, audio_asset_id: str | None, audio_mode: str,
                 audio_volume: float, burn_subtitles: bool) -> montage.MontageSpec:
     specs = []
@@ -16,7 +25,7 @@ def _build_spec(clips: list[dict], fmt: str, audio_asset_id: str | None, audio_m
             raise HTTPException(400, f"Klip topilmadi yoki rasm/video emas: {c['asset_id']}")
         specs.append(montage.ClipSpec(path=storage.path_of(c["asset_id"]), kind=item["kind"],
                                       duration=c.get("duration"), transition=c.get("transition", "cut"),
-                                      caption=c.get("caption", "")))
+                                      caption=c.get("caption", ""), audio=_audio_path(c.get("audio_asset_id"))))
     audio = None
     if audio_asset_id:
         a = storage.get(audio_asset_id)
