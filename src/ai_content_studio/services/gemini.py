@@ -1,97 +1,69 @@
-"""Google Gemini API: rasm (Gemini image) va video (Veo) yaratish.
+"""Google Gemini API: rasm yaratish (Nano Banana) — generateContent orqali.
 
-Veo pullik model: har bir soniya video uchun Google hisobingizdan to'lov olinadi.
+Video endi `omni.py` da (Gemini Omni, Interactions API). Gemini API'dagi Veo modellari yopilgan.
 """
 from __future__ import annotations
 
 import base64
-import time
-from typing import Callable
 
 import httpx
 
+from .. import models
 from ..config import get_settings
+from . import usage
 
 BASE = "https://generativelanguage.googleapis.com/v1beta"
 
 
-def _key() -> str:
-    key = get_settings().gemini_api_key
-    if not key:
+def key() -> str:
+    k = get_settings().gemini_api_key
+    if not k:
         raise RuntimeError("GEMINI_API_KEY sozlanmagan")
-    return key
+    return k
 
 
-def _headers() -> dict[str, str]:
-    return {"x-goog-api-key": _key(), "Content-Type": "application/json"}
+def headers() -> dict[str, str]:
+    return {"x-goog-api-key": key(), "Content-Type": "application/json"}
 
 
-def generate_image(prompt: str, *, aspect_ratio: str = "1:1") -> list[bytes]:
-    s = get_settings()
-    body = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "responseModalities": ["IMAGE"],
-            "imageConfig": {"aspectRatio": aspect_ratio},
-        },
+def _mime(data: bytes) -> str:
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return "image/png"
+
+
+def build_image_request(prompt: str, *, aspect_ratio: str = "1:1", refs: list[bytes] | None = None) -> dict:
+    """refs: qahramon namunalari (birinchi bo'lib beriladi), keyin matn."""
+    parts: list[dict] = [{"inlineData": {"mimeType": _mime(r), "data": base64.b64encode(r).decode()}}
+                         for r in (refs or [])]
+    parts.append({"text": prompt})
+    return {
+        "contents": [{"role": "user", "parts": parts}],
+        "generationConfig": {"responseModalities": ["IMAGE"], "imageConfig": {"aspectRatio": aspect_ratio}},
     }
-    resp = httpx.post(f"{BASE}/models/{s.gemini_image_model}:generateContent", headers=_headers(), json=body, timeout=180)
+
+
+def generate_image(prompt: str, *, aspect_ratio: str = "1:1", refs: list[bytes] | None = None) -> list[bytes]:
+    spec = models.require("image.gemini")
+    max_refs = int(spec.extra.get("max_refs", 3))
+    body = build_image_request(prompt, aspect_ratio=aspect_ratio, refs=(refs or [])[:max_refs])
+    resp = httpx.post(f"{BASE}/models/{spec.id}:generateContent", headers=headers(), json=body, timeout=240)
     if resp.status_code >= 400:
+        models.check_response("image.gemini", spec.id, resp.status_code, resp.text)
         raise RuntimeError(f"Gemini xatosi {resp.status_code}: {resp.text[:400]}")
+    data = resp.json()
     images: list[bytes] = []
-    for cand in resp.json().get("candidates", []):
+    for cand in data.get("candidates", []):
         for part in cand.get("content", {}).get("parts", []):
             inline = part.get("inlineData") or part.get("inline_data")
             if inline and inline.get("data"):
                 images.append(base64.b64decode(inline["data"]))
     if not images:
         raise RuntimeError("Gemini rasm qaytarmadi (xavfsizlik filtri yoki prompt muammosi bo'lishi mumkin)")
+    usage.record("gemini", spec.id, images=len(images), size="1K",
+                 input_tokens=(data.get("usageMetadata") or {}).get("promptTokenCount", 0))
     return images
-
-
-def generate_video(
-    prompt: str,
-    *,
-    aspect_ratio: str = "16:9",
-    duration_seconds: int = 8,
-    negative_prompt: str = "",
-    on_progress: Callable[[float, str], None] | None = None,
-    poll_seconds: int = 10,
-    timeout_seconds: int = 900,
-) -> bytes:
-    """Veo bilan bitta klip yaratadi va mp4 baytlarini qaytaradi (bir necha daqiqa davom etadi)."""
-    s = get_settings()
-    params: dict = {"aspectRatio": aspect_ratio, "durationSeconds": duration_seconds}
-    if negative_prompt:
-        params["negativePrompt"] = negative_prompt
-    resp = httpx.post(
-        f"{BASE}/models/{s.veo_model}:predictLongRunning",
-        headers=_headers(),
-        json={"instances": [{"prompt": prompt}], "parameters": params},
-        timeout=60,
-    )
-    if resp.status_code >= 400:
-        raise RuntimeError(f"Veo xatosi {resp.status_code}: {resp.text[:400]}")
-    op_name = resp.json()["name"]
-
-    started = time.time()
-    while True:
-        elapsed = time.time() - started
-        if elapsed > timeout_seconds:
-            raise TimeoutError("Veo javobi kutish vaqtidan oshib ketdi")
-        if on_progress:
-            on_progress(min(0.9, elapsed / 180), "Veo video yaratmoqda")
-        op = httpx.get(f"{BASE}/{op_name}", headers=_headers(), timeout=60).json()
-        if op.get("done"):
-            break
-        time.sleep(poll_seconds)
-
-    if "error" in op:
-        raise RuntimeError(f"Veo xatosi: {op['error'].get('message', op['error'])}")
-    samples = op.get("response", {}).get("generateVideoResponse", {}).get("generatedSamples", [])
-    if not samples:
-        raise RuntimeError("Veo video qaytarmadi (xavfsizlik filtri bo'lishi mumkin)")
-    uri = samples[0]["video"]["uri"]
-    video = httpx.get(uri, headers={"x-goog-api-key": _key()}, follow_redirects=True, timeout=300)
-    video.raise_for_status()
-    return video.content

@@ -1,7 +1,9 @@
 """Ovoz (TTS): sahna matnini diktor ovoziga aylantirish.
 
-Provayderlar: OpenAI (gpt-4o-mini-tts) va Gemini TTS. Kalit bo'lmasa demo
-rejimda matn uzunligiga mos jim audio qaytariladi.
+Asosiy: Gemini 3.8 TTS (Interactions API). Matn so'zma-so'z o'qiladi, uslub `speech_metadata.style` da
+beriladi (matn ichiga yozilgan ko'rsatma ovoz bilan o'qilib ketadi). Javob WAV (24 kHz) → mp3.
+OpenAI TTS (gpt-4o-mini-tts) 2027-01-06 da yopiladi; undan keyin tanlansa tushunarli xato chiqadi.
+Kalit bo'lmasa demo rejimda matn uzunligiga mos jim audio qaytariladi.
 """
 from __future__ import annotations
 
@@ -11,69 +13,82 @@ from pathlib import Path
 
 import httpx
 
+from .. import models
 from ..config import get_settings
-from . import demo, ffmpeg_utils
+from . import demo, ffmpeg_utils, gemini, usage
 
-VOICES = {
-    "openai": ["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse"],
-    "gemini": ["Kore", "Puck", "Charon", "Fenrir", "Aoede", "Leda", "Orus", "Zephyr"],
-}
-DEFAULT_VOICE = {"openai": "fable", "gemini": "Kore"}
+VOICES = {"gemini": models.GEMINI_VOICES, "openai": models.OPENAI_VOICES}
+DEFAULT_VOICE = {"gemini": "Kore", "openai": "fable"}
+
+
+def _to_mp3(audio: bytes, *, raw_pcm_rate: int | None = None) -> bytes:
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "a.mp3"
+        if raw_pcm_rate:
+            src = Path(tmp) / "a.pcm"
+            src.write_bytes(audio)
+            args = ["-f", "s16le", "-ar", str(raw_pcm_rate), "-ac", "1", "-i", str(src)]
+        else:
+            src = Path(tmp) / "a.wav"
+            src.write_bytes(audio)
+            args = ["-i", str(src)]
+        ffmpeg_utils.run([*args, "-c:a", "libmp3lame", "-b:a", "128k", str(out)])
+        return out.read_bytes()
 
 
 def _openai(text: str, voice: str, style: str) -> bytes:
     s = get_settings()
-    body = {"model": s.openai_tts_model, "input": text, "voice": voice or DEFAULT_VOICE["openai"],
-            "response_format": "mp3"}
+    spec = models.require("tts.openai")
+    body = {"model": spec.id, "input": text, "voice": voice or DEFAULT_VOICE["openai"], "response_format": "mp3"}
     if style:
         body["instructions"] = style
     resp = httpx.post("https://api.openai.com/v1/audio/speech",
                       headers={"Authorization": f"Bearer {s.openai_api_key}"}, json=body, timeout=180)
     if resp.status_code >= 400:
+        models.check_response("tts.openai", spec.id, resp.status_code, resp.text)
         raise RuntimeError(f"OpenAI ovoz xatosi {resp.status_code}: {resp.text[:300]}")
+    usage.record("openai", spec.id, chars=len(text))
     return resp.content
 
 
-def _pcm_to_mp3(pcm: bytes, rate: int = 24000) -> bytes:
-    with tempfile.TemporaryDirectory() as tmp:
-        src, out = Path(tmp) / "a.pcm", Path(tmp) / "a.mp3"
-        src.write_bytes(pcm)
-        ffmpeg_utils.run(["-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", str(src),
-                          "-c:a", "libmp3lame", "-b:a", "128k", str(out)])
-        return out.read_bytes()
+def build_gemini_request(spec: models.ModelSpec, text: str, voice: str, style: str) -> dict:
+    content: dict = {"type": "text", "text": text}
+    if style.strip():
+        content["annotations"] = [{"type": "speech_metadata", "style": style.strip()}]
+    return {
+        "model": spec.id,
+        "input": [{"type": "user_input", "content": [content]}],
+        "response_format": {"type": "audio"},
+        "generation_config": {"speech_config": [{"voice": voice or DEFAULT_VOICE["gemini"]}]},
+    }
 
 
 def _gemini(text: str, voice: str, style: str) -> bytes:
-    s = get_settings()
-    prompt = f"{style.strip()}: {text}" if style.strip() else text
-    body = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "responseModalities": ["AUDIO"],
-            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice or DEFAULT_VOICE["gemini"]}}},
-        },
-    }
-    resp = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{s.gemini_tts_model}:generateContent",
-                      headers={"x-goog-api-key": s.gemini_api_key, "Content-Type": "application/json"},
-                      json=body, timeout=180)
+    spec = models.require("tts.gemini")
+    body = build_gemini_request(spec, text, voice, style)
+    resp = httpx.post(f"{gemini.BASE}/interactions", headers=gemini.headers(), json=body, timeout=240)
     if resp.status_code >= 400:
+        models.check_response("tts.gemini", spec.id, resp.status_code, resp.text)
         raise RuntimeError(f"Gemini ovoz xatosi {resp.status_code}: {resp.text[:300]}")
-    for cand in resp.json().get("candidates", []):
-        for part in cand.get("content", {}).get("parts", []):
-            inline = part.get("inlineData") or part.get("inline_data")
-            if inline and inline.get("data"):
-                mime = inline.get("mimeType", "")
-                rate = 24000
-                if "rate=" in mime:
-                    try:
-                        rate = int(mime.split("rate=")[1].split(";")[0])
-                    except ValueError:
-                        pass
-                return _pcm_to_mp3(base64.b64decode(inline["data"]), rate)
+    data = resp.json()
+    for step in data.get("steps") or []:
+        if step.get("type") != "model_output":
+            continue
+        for item in step.get("content") or []:
+            if item.get("type") == "audio" and item.get("data"):
+                raw = base64.b64decode(item["data"])
+                mime = (item.get("mime_type") or "").lower()
+                rate = None
+                if raw[:4] != b"RIFF" and ("l16" in mime or "pcm" in mime):
+                    rate = int(mime.split("rate=")[1].split(";")[0]) if "rate=" in mime else 24000
+                mp3 = _to_mp3(raw, raw_pcm_rate=rate)
+                usage.record("gemini", spec.id, chars=len(text),
+                             audio_seconds=round(ffmpeg_utils.probe_duration_bytes(mp3, "mp3"), 2))
+                return mp3
     raise RuntimeError("Gemini ovoz qaytarmadi")
 
 
-def synthesize(text: str, *, provider: str = "openai", voice: str = "", style: str = "") -> tuple[bytes, bool]:
+def synthesize(text: str, *, provider: str = "gemini", voice: str = "", style: str = "") -> tuple[bytes, bool]:
     """(mp3 baytlari, demo) qaytaradi."""
     if not text.strip():
         raise ValueError("Ovoz uchun matn bo'sh")

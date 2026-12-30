@@ -123,21 +123,25 @@ ModelSpec(id="gemini-3.8-flash-tts", role="tts", provider="gemini", api="interac
 - Chaqiruvdan oldin: sana `shutdown` dan o'tgan bo'lsa, so'rov yuborilmaydi va "Model X 2026-12-11 da yopilgan. Sozlamalar → Modellar bo'limida Y ni tanlang" xabari chiqadi.
 - Chaqiruvdan keyin: provayder 404 / `model_not_found` / "deprecated" / "not supported" qaytarsa — xuddi shunday tushunarli xabarga aylantiriladi (`ModelUnavailable` xatosi).
 
-### Rasmiy hujjatdan tekshirilgan nomzodlar (2026-12-31)
+### Rasmiy hujjatdan tekshirilgan modellar (3-bosqichda qayta tekshirildi, 2026-12-31)
 
-| Rol | v0.2 | Holati | v0.3 taklifi | API o'zgarishi |
+| Rol | v0.2 | Holati | v0.3 standarti | API o'zgarishi |
 |---|---|---|---|---|
-| OpenAI matn | `gpt-5` | 2026-12-11 yopilgan | `gpt-6.2-sol` (rasmiy o'rinbosar) | Chat Completions va Structured Outputs qo'llanadi; `reasoning_effort` shartini yangilash |
-| OpenAI rasm | `gpt-image-1` | 2026-10-23 yopilgan | `gpt-image-2.6-flare` (tez, standart), `gpt-image-2.6-sunburst` (aniq) | **"gpt-image-2.6" degan ID yo'q**, faqat flare/sunburst. O'lchamlar `WIDTHxHEIGHT`, 16 ga karrali |
-| OpenAI ovoz | `gpt-4o-mini-tts` | 2027-01-06 yopiladi | Asosiy ovoz Gemini; OpenAI TTS yopilguncha ogohlantirish bilan, keyin avtomatik yashiriladi | O'rinbosar `gpt-realtime-2.1-mini` `/v1/audio/speech` da ishlamaydi |
-| Gemini matn | `gemini-2.5-flash` | yopilish e'lon qilinmagan | `gemini-3.8-flash` | `generateContent` saqlanadi |
-| Gemini rasm | `gemini-2.5-flash-image` | 2027-03-15 yopiladi | `gemini-nano-banana-2.1` | qahramon namunasi rasm kirishi orqali |
-| Gemini ovoz | `gemini-2.5-flash-preview-tts` | 2026-11-17 yopilgan | `gemini-3.8-flash-tts` (yoki `-lite-tts`) | **Yangi sxema:** Interactions API, uslub `speech_metadata.style` da (matn ichidagi uslub ovoz bilan o'qiladi), javob WAV (24 kHz, mono), PCM emas. O'zbek tili bor |
-| Video (Google) | `veo-3.0-fast-generate-001` | 2026-06-30 yopilgan; Veo 3.1 preview'lar ham 2026-10-22 da yopilgan | `gemini-omni-1.1-flash` | **Butunlay boshqa API:** `POST /v1beta/interactions`, 3–10 s, davomiylik parametri yo'q, faqat 16:9 / 9:16, ovozni doim yaratadi, rasm `input` ichida (rasmdan video) |
-| Claude | `claude-opus-5-5` | ishlaydi | `claude-opus-5-6` (narxi bir xil, $4/$20 MTok) | structured output va fallback beta'si 3-bosqichda qayta tekshiriladi |
-| Seedance | 2.5 / 2.5 Flash | ro'yxatda bor | `dreamina-seedance-2-6-261215` qo'shiladi; 2.5 Flash arzon variant bo'lib qoladi; 2.6 Flash API hali yopiq | birinchi kadrda `ratio` faqat `adaptive`; rasm URL (https yoki `asset://`), base64 qabul qilinishi aniqlanadi |
+| OpenAI matn | `gpt-5` | 2026-12-11 yopilgan | `gpt-6.2-sol` ($2 / $10 MTok) | Chat Completions + Structured Outputs; `developer` roli; `reasoning_effort` |
+| OpenAI rasm | `gpt-image-1` | 2026-10-23 yopilgan | `gpt-image-2.6-flare` (yoki `-sunburst`) | **"gpt-image-2.6" ID yo'q.** O'lcham `WIDTHxHEIGHT` (16 ga karrali): 1536x864, 864x1536, 1024x1024. Namuna rasmlar → `/v1/images/edits` (`image[]`) |
+| OpenAI ovoz | `gpt-4o-mini-tts` | 2027-01-06 da yopiladi | o'zgarmadi, ogohlantirish bilan; sanadan keyin so'rov yuborilmaydi | O'rinbosar `gpt-realtime-2.1-mini` `/v1/audio/speech` da ishlamaydi → asosiy ovoz Gemini |
+| Gemini matn | `gemini-2.5-flash` | **2026-12-01 dan boshqa modelga yo'naltiriladi** | `gemini-3.8-flash` | `generateContent` saqlandi |
+| Gemini rasm | `gemini-2.5-flash-image` | 2027-03-15 da yopiladi | `gemini-nano-banana-2.1` ($0.0336 / 1K rasm) | 14 tagacha namuna rasm (`inlineData`) |
+| Gemini ovoz | `gemini-2.5-flash-preview-tts` | 2026-11-17 yopilgan | `gemini-3.8-flash-tts` | **Interactions API**, uslub `speech_metadata.style`, javob WAV. O'zbek tili bor |
+| Google video | `veo-3.0-fast-generate-001` | 2026-06-30 yopilgan (Veo 3.1 preview'lar ham) | **`gemini-omni-1.2-flash`** (≈ $0.07/s, 720p) | Interactions API, `response_format.duration` "3s"–"15s", 16:9 / 9:16, ovozni o'zi yaratadi, rasm `input` da |
+| — | (nomzod `gemini-omni-1.1-flash`) | **2026-12-10 yopilgan** → 1.2 ga yo'naltiriladi | — | Sizning ro'yxatingizdagi nomzod ham eskirgan |
+| Claude | `claude-opus-5-5` | ishlaydi | `claude-opus-5-6` ($4 / $20) | `output_config.format` (GA). Server-side fallback beta faqat hujjatda sanalgan modellarda (5.5 bor, 5.6 yo'q) |
+| Seedance Flash | `…-2-5-flash-261115` | ishlaydi | `dreamina-seedance-2-6-flash-261215` (≈ $0.10/s, 720p) | birinchi kadr: `role: first_frame`, `ratio: adaptive`, base64 data URL qabul qilinadi |
+| Seedance | `…-2-5-260628` | ishlaydi | `dreamina-seedance-2-6-261215` (≈ $0.25/s, 720p) | 2.6 da 480p yo'q (720p / 1080p / 4k) |
 
-Manbalar: developers.openai.com/api/docs/deprecations, ai.google.dev/gemini-api/docs/deprecations, …/omni, …/speech-generation, …/models/gemini-3.8-flash-tts, platform.claude.com/docs/en/about-claude/models, docs.byteplus.com/…/seedance-2-6. Ayrim sahifalar keshlangan nusxa (2026-11 / 2026-12), shuning uchun 3-bosqich boshida har biri qayta ochiladi.
+Manbalar va sanalar `models.py` dagi `SOURCES` / `CHECKED` da. Ayrim rasmiy sahifalarning faqat keshlangan
+nusxasi ochildi (2026-11); 2026-12 dagi o'zgarishlar (Omni 1.1 → 1.2, 2.5 Flash yo'naltirilishi) bir nechta
+mustaqil manba orqali tasdiqlandi. Narxlar taxmin uchun; haqiqiy summa provayder kabinetida.
 
 ## 6. Vazifa va qadam dvigateli, SQLite (D bandi)
 

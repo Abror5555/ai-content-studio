@@ -33,22 +33,23 @@ class Settings(BaseSettings):
 
     # --- AI provayderlar ---
     anthropic_api_key: str = ""
-    claude_model: str = "claude-opus-5-5"
     openai_api_key: str = ""
-    openai_text_model: str = "gpt-5"
-    openai_image_model: str = "gpt-image-1"
-    openai_tts_model: str = "gpt-4o-mini-tts"
     gemini_api_key: str = ""
-    gemini_text_model: str = "gemini-2.5-flash"
-    gemini_image_model: str = "gemini-2.5-flash-image"
-    gemini_tts_model: str = "gemini-2.5-flash-preview-tts"
-    veo_model: str = "veo-3.0-fast-generate-001"
-
-    # --- Seedance (BytePlus ModelArk, rasmiy API) ---
-    byteplus_api_key: str = ""
+    byteplus_api_key: str = ""  # Seedance (BytePlus ModelArk, rasmiy API)
     byteplus_base_url: str = "https://ark.ap-southeast.bytepluses.com/api/v3"
-    seedance_flash_model: str = "dreamina-seedance-2-5-flash-261115"
-    seedance_model: str = "dreamina-seedance-2-5-260628"
+
+    # Model nomlari bu yerda yozilmaydi: standartlar `models.py` reestrida, tanlov — Sozlamalar → Modellar.
+    # Quyidagilar faqat .env orqali majburlash uchun (bo'sh = reestr/Sozlamalar). Yopilgan model e'tiborsiz qoladi.
+    claude_model: str = ""
+    openai_text_model: str = ""
+    openai_image_model: str = ""
+    openai_tts_model: str = ""
+    gemini_text_model: str = ""
+    gemini_image_model: str = ""
+    gemini_tts_model: str = ""
+    veo_model: str = ""  # Google video (endi Gemini Omni)
+    seedance_flash_model: str = ""
+    seedance_model: str = ""
 
     # Ma'lumotlar papkasi (v0.2 dagi `storage/`): assets/, projects/, secrets.json, ...
     storage_dir: Path = Field(default_factory=paths.data_dir)
@@ -86,7 +87,7 @@ class Settings(BaseSettings):
             "claude": bool(self.anthropic_api_key),
             "openai": bool(self.openai_api_key),
             "gemini": bool(self.gemini_api_key),
-            "veo": bool(self.gemini_api_key),
+            "omni": bool(self.gemini_api_key),
             "seedance": bool(self.byteplus_api_key),
             "youtube": bool(self.youtube_client_id and self.youtube_client_secret),
             "instagram": bool(self.instagram_access_token and self.instagram_user_id),

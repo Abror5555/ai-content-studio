@@ -66,7 +66,7 @@ def enhance_prompt(idea: str, *, target: str, content_language: str, style: str 
     lang = language_name(content_language)
     system = (
         "You are a senior prompt engineer for image and video generation models "
-        "(gpt-image-1, Gemini image, Google Veo, Seedance). Turn the user's idea into one rich, "
+        "(OpenAI GPT-Image, Gemini Nano Banana, Gemini Omni, Seedance). Turn the user's idea into one rich, "
         "concrete prompt in English: subject, setting, composition, lighting, camera, mood, style. "
         "For video, describe one continuous shot with camera motion. "
         "Any text that must appear on screen or be spoken stays in the content language. "

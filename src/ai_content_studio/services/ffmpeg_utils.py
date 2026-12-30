@@ -111,3 +111,13 @@ def probe_duration(path: str | os.PathLike) -> float:
 
 def has_audio(path: str | os.PathLike) -> bool:
     return bool(media_info(path)["has_audio"])
+
+
+def probe_duration_bytes(data: bytes, ext: str) -> float:
+    """Xotiradagi media davomiyligi (vaqtinchalik faylga yozib)."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        p = Path(tmp) / f"m.{ext}"
+        p.write_bytes(data)
+        return probe_duration(p)

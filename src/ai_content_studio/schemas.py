@@ -6,7 +6,7 @@ Aspect = Literal["1:1", "9:16", "16:9"]
 TextProvider = Literal["claude", "openai", "gemini"]
 ImageProvider = Literal["openai", "gemini"]
 VoiceProvider = Literal["openai", "gemini"]
-VideoProvider = Literal["veo", "seedance_flash", "seedance"]
+VideoProvider = Literal["omni", "seedance_flash", "seedance", "veo"]  # "veo" — eski nom, "omni" ga teng
 Transition = Literal["cut", "fade", "dissolve", "slideleft", "wipeleft"]
 
 
@@ -31,10 +31,10 @@ class ImageRequest(BaseModel):
 
 class VideoRequest(BaseModel):
     prompt: str = Field(min_length=2, max_length=4000)
-    provider: VideoProvider = "veo"
+    provider: VideoProvider = "omni"
     aspect_ratio: Literal["9:16", "16:9", "1:1"] = "9:16"
-    duration_seconds: int = Field(8, ge=4, le=30)
-    resolution: Literal["480p", "720p", "1080p"] = "720p"
+    duration_seconds: int = Field(8, ge=3, le=30)
+    resolution: Literal["360p", "480p", "720p", "1080p", "4k"] = "720p"
     negative_prompt: str = ""
     enhance: bool = False
     text_provider: TextProvider = "claude"
@@ -62,7 +62,7 @@ class Scene(BaseModel):
 class GenerateScenesRequest(BaseModel):
     scenes: list[Scene]
     format: Literal["short", "long"] = "short"
-    video_provider: VideoProvider = "veo"
+    video_provider: VideoProvider = "omni"
     auto_render: bool = True
     burn_subtitles: bool = True
     music_asset_id: str | None = None
@@ -147,21 +147,21 @@ class ProjectUpdate(BaseModel):
 
 class SceneAction(BaseModel):
     image_provider: ImageProvider = "gemini"
-    voice_provider: VoiceProvider = "openai"
+    voice_provider: VoiceProvider = "gemini"
     voice: str = ""
     voice_style: str = ""
     video_provider: VideoProvider = "seedance_flash"
-    resolution: Literal["480p", "720p", "1080p"] = "720p"
+    resolution: Literal["360p", "480p", "720p", "1080p", "4k"] = "720p"
 
 
 class ProduceRequest(BaseModel):
     mode: Literal["auto", "manual"] = "auto"
     image_provider: ImageProvider = "gemini"
-    voice_provider: VoiceProvider | Literal["none"] = "openai"
+    voice_provider: VoiceProvider | Literal["none"] = "gemini"
     voice: str = ""
     voice_style: str = ""
     video_provider: VideoProvider | Literal["none"] = "none"
-    resolution: Literal["480p", "720p", "1080p"] = "720p"
+    resolution: Literal["360p", "480p", "720p", "1080p", "4k"] = "720p"
     burn_subtitles: bool = True
     music_asset_id: str | None = None
     music_volume: float = Field(0.18, ge=0, le=1)
@@ -172,3 +172,8 @@ class SetupKeysRequest(BaseModel):
     keys: dict[str, str] = {}
     clear: list[str] = []
     onboarded: bool | None = None
+
+
+class ModelSettingsUpdate(BaseModel):
+    """Rol → model ID. Bo'sh qiymat — standartga qaytarish."""
+    models: dict[str, str | None]

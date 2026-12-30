@@ -5,7 +5,7 @@
 | 0. Tayyorgarlik | ✅ bajarildi | v0.2: 9/9 | v0.3 branch, modellar tekshirildi, imageio-ffmpeg filtrlari tasdiqlandi |
 | 1. Paket tuzilmasi | ✅ bajarildi | 29/29 | `src/ai_content_studio`, pyproject, CLI, ma'lumotlar papkasi, ffprobe'siz FFmpeg, veb'ni FastAPI beradi |
 | 2. Xavfsizlik (B) | ✅ bajarildi | 67/67 (38 tasi xavfsizlik) | XSS, Host, Origin, tarmoqda token majburiy, kalit tahriri, 600 huquq |
-| 3. Modellar (A) | — | — | |
+| 3. Modellar (A) | ✅ bajarildi | 91/91 (24 tasi modellar) | `models.py` reestri, Sozlamalar API, yangi API'lar (Interactions), yopilgan model xabari |
 | 4. SQLite (D) | — | — | |
 | 5. Montaj (C) | — | — | |
 | 6. Yangi imkoniyatlar | — | — | |
@@ -38,9 +38,23 @@
 - Token o'rnatilganda 127.0.0.1 dan ham token so'raladi (v0.2 dagi kabi). 7-bosqichda: CLI brauzerni
   `#token=...` bilan ochadi va veb uni o'zi saqlaydi (fragment serverga yuborilmaydi).
 
+## 3-bosqich tafsilotlari (2026-12-31)
+
+- Qayta tekshiruvda topildi: `gemini-omni-1.1-flash` 2026-12-10 da yopilgan → `gemini-omni-1.2-flash`;
+  `gemini-2.5-flash` 2026-12-01 dan yo'naltiriladi → `gemini-3.8-flash`; `gpt-image-2.6` degan ID yo'q (flare/sunburst).
+- Model nomlari faqat `models.py` da (grep testi). `.env` dagi yopilgan model (masalan v0.2 dagi `OPENAI_TEXT_MODEL=gpt-5`)
+  e'tiborsiz qoladi va Sozlamalarda ogohlantirish chiqadi.
+- `GET/PUT /api/settings/models` (o'zgartirish faqat token yoki to'liq lokal so'rov bilan).
+- Yopilgan model: sana o'tgan bo'lsa so'rov yuborilmaydi; provayder 404/`model_not_found`/"deprecated" qaytarsa — `409` va
+  `{"code": "model_unavailable", "message": "«…» modeli … yopilgan. Sozlamalar → Modellar bo'limida «…» ni tanlang."}`.
+- Har provayder so'rovi mock bilan tekshirilgan (OpenAI matn/rasm/edits, Gemini matn/rasm, Gemini TTS Interactions,
+  Gemini Omni, Seedance first_frame, Claude). **Haqiqiy kalit bilan hech biri sinalmagan.**
+- Sarf yig'ish (`services/usage.py`): provayderlar token/soniya/rasm sonini yozadi (6-bosqichda narx hisobiga ulanadi).
+
 ## Sinalmagan narsalar
 
-- Haqiqiy kalitlar bilan hech bir provayder hali sinalmagan.
+- Haqiqiy kalitlar bilan hech bir provayder hali sinalmagan (so'rov formatlari hujjat va mock bo'yicha).
+- Gemini Omni uzun so'rovni `background` rejimda yuborish (qayta yoqilganda davom ettirish uchun) hujjatda aniq emas; hozir sinxron.
 - imageio-ffmpeg'ning Windows binari hali tekshirilmagan.
 - `ai-content-studio` buyrug'i Windows'da hali ishga tushirib ko'rilmagan.
 - Brauzerni avtomatik ochish (`webbrowser.open`) konteynerda sinab bo'lmaydi.

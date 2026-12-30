@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__, storage
 from .config import get_settings
-from .routers import core, create, montage, publish, setup, studio, web
+from .routers import core, create, montage, publish, settings as settings_router, setup, studio, web
 from .security import SecurityMiddleware
 
 settings = get_settings()
@@ -35,6 +35,7 @@ app.include_router(create.router)
 app.include_router(montage.router)
 app.include_router(publish.router)
 app.include_router(setup.router)
+app.include_router(settings_router.router)
 app.include_router(studio.router)
 app.mount("/media", StaticFiles(directory=storage.media_dir()), name="media")
 web.mount(app)  # eng oxirida: "/" dagi veb-ilova (paket ichidagi tayyor fayllar)

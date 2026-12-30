@@ -33,7 +33,7 @@ def submit(kind: str, fn: Callable[[JobContext], dict], *, title: str = "") -> d
     job_id = uuid.uuid4().hex[:12]
     job = {
         "id": job_id, "kind": kind, "title": title, "status": "queued",
-        "progress": 0.0, "message": "", "result": None, "error": None,
+        "progress": 0.0, "message": "", "result": None, "error": None, "error_code": None, "error_detail": None,
         "created_at": time.time(), "updated_at": time.time(),
     }
     with _lock:
@@ -46,7 +46,8 @@ def submit(kind: str, fn: Callable[[JobContext], dict], *, title: str = "") -> d
             update(job_id, status="done", progress=1.0, result=result)
         except Exception as exc:  # noqa: BLE001 — xatoni foydalanuvchiga ko'rsatamiz
             traceback.print_exc()
-            update(job_id, status="error", error=str(exc))
+            detail = exc.as_dict() if hasattr(exc, "as_dict") else None
+            update(job_id, status="error", error=str(exc), error_code=getattr(exc, "code", None), error_detail=detail)
 
     threading.Thread(target=run, daemon=True, name=f"job-{kind}-{job_id}").start()
     return dict(job)

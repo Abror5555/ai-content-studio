@@ -5,7 +5,7 @@ xato o'rniga namunaviy natija qaytadi va javobda `demo: true` bo'ladi.
 """
 from fastapi import APIRouter, HTTPException
 
-from .. import jobs, storage
+from .. import jobs, models, storage
 from ..schemas import EnhanceRequest, GenerateScenesRequest, ImageRequest, MetadataRequest, PlanRequest, VideoRequest
 from ..services import images, script, tts, video_providers
 from .montage import start_render
@@ -18,6 +18,8 @@ def _call(fn, *args, **kwargs):
         return fn(*args, **kwargs)
     except HTTPException:
         raise
+    except models.ModelUnavailable as exc:
+        raise HTTPException(409, exc.as_dict()) from exc
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(502, f"AI xizmati xatosi: {exc}") from exc
 
@@ -64,7 +66,7 @@ def generate_video(req: VideoRequest):
         return {"asset": storage.save_bytes(data, "mp4", source="demo" if demo else req.provider, prompt=prompt,
                                             meta={"aspect_ratio": req.aspect_ratio, "demo": demo}), "demo": demo}
 
-    job = jobs.submit(req.provider, run, title=req.prompt[:80])
+    job = jobs.submit(video_providers.normalize(req.provider), run, title=req.prompt[:80])
     return {"job": job, "prompt": prompt}
 
 

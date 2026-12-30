@@ -1,49 +1,68 @@
 """Video provayderlar ro'yxati va yagona chaqiruv.
 
-Yangi provayder qo'shish: PROVIDERS ga yozing va `generate` ichida ulang.
+Provayderlar: Gemini Omni (`omni`; eski nomi `veo`), Seedance Flash, Seedance. Model nomlari `models.py` da.
 """
 from __future__ import annotations
 
 from typing import Callable
 
+from .. import models
 from ..config import get_settings
-from . import demo, gemini, seedance
+from . import demo, omni, seedance
 
 PROVIDERS = {
-    "veo": {"label": "Google Veo", "key": "gemini", "min": 4, "max": 8, "aspects": ["16:9", "9:16"],
-            "note": "Google Gemini API"},
-    "seedance_flash": {"label": "Seedance 2.5 Flash", "key": "seedance", "min": 4, "max": 30,
-                       "aspects": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], "resolutions": ["480p", "720p"],
-                       "note": "BytePlus: 480p ~$0.07/s, 720p ~$0.15/s"},
-    "seedance": {"label": "Seedance 2.5", "key": "seedance", "min": 4, "max": 30,
-                 "aspects": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], "resolutions": ["480p", "720p", "1080p"],
-                 "note": "BytePlus: 720p ~$0.23/s, 1080p ~$0.57/s"},
+    "omni": {"role": "video.omni", "key": "gemini", "note": "Google Gemini API"},
+    "seedance_flash": {"role": "video.seedance_flash", "key": "seedance", "note": "BytePlus ModelArk"},
+    "seedance": {"role": "video.seedance", "key": "seedance", "note": "BytePlus ModelArk"},
 }
+ALIASES = {"veo": "omni"}  # v0.2 loyihalari va eski veb bilan moslik
+
+
+def normalize(provider: str) -> str:
+    return ALIASES.get(provider, provider)
+
+
+def _spec(provider: str) -> models.ModelSpec:
+    role = PROVIDERS[provider]["role"]
+    mid = models.resolve(role)
+    return models.get(mid) or models.ModelSpec(mid, role, mid)
 
 
 def catalog() -> list[dict]:
     s = get_settings()
-    return [{"id": k, **v, "configured": s.has_key(v["key"])} for k, v in PROVIDERS.items()]
+    out = []
+    for pid, p in PROVIDERS.items():
+        spec = _spec(pid)
+        out.append({"id": pid, "label": spec.label, "model": spec.id, "key": p["key"],
+                    "min": int(spec.extra.get("min", 4)), "max": int(spec.extra.get("max", 10)),
+                    "aspects": spec.extra.get("aspects", ["16:9", "9:16"]),
+                    "resolutions": spec.extra.get("resolutions", ["720p"]),
+                    "note": spec.price.get("note") or p["note"], "configured": s.has_key(p["key"]),
+                    "available": not spec.is_shut_down()})
+    return out
 
 
 def clamp_duration(provider: str, seconds: float) -> int:
-    p = PROVIDERS.get(provider, PROVIDERS["veo"])
-    sec = int(round(seconds))
-    if provider == "veo":  # Veo faqat 4, 6 yoki 8 soniya
-        return min((4, 6, 8), key=lambda d: abs(d - sec))
-    return max(p["min"], min(p["max"], sec))
+    spec = _spec(normalize(provider))
+    lo, hi = int(spec.extra.get("min", 4)), int(spec.extra.get("max", 10))
+    return max(lo, min(hi, int(round(seconds))))
 
 
 def generate(provider: str, prompt: str, *, aspect_ratio: str = "16:9", duration: float = 6,
-             resolution: str = "720p", on_progress: Callable[[float, str], None] | None = None) -> tuple[bytes, bool]:
+             resolution: str = "720p", first_frame: bytes | None = None, refs: list[bytes] | None = None,
+             on_progress: Callable[[float, str], None] | None = None,
+             on_submitted: Callable[[str], None] | None = None, task_id: str | None = None) -> tuple[bytes, bool]:
     """(mp4 baytlari, demo) qaytaradi."""
+    provider = normalize(provider)
     if provider not in PROVIDERS:
         raise ValueError(f"Noma'lum video provayder: {provider}")
     dur = clamp_duration(provider, duration)
     if not get_settings().has_key(PROVIDERS[provider]["key"]):
         return demo.video(prompt, aspect_ratio, dur), True
-    if provider == "veo":
-        return gemini.generate_video(prompt, aspect_ratio=aspect_ratio, duration_seconds=dur, on_progress=on_progress), False
+    if provider == "omni":
+        return omni.generate_video(prompt, aspect_ratio=aspect_ratio, duration_seconds=dur, resolution=resolution,
+                                   first_frame=first_frame, refs=refs, on_progress=on_progress), False
     variant = "flash" if provider == "seedance_flash" else "pro"
     return seedance.generate_video(prompt, variant=variant, aspect_ratio=aspect_ratio, duration=dur,
-                                   resolution=resolution, on_progress=on_progress), False
+                                   resolution=resolution, first_frame=first_frame, on_progress=on_progress,
+                                   on_submitted=on_submitted, task_id=task_id), False
