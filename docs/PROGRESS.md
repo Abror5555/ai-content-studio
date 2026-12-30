@@ -10,7 +10,7 @@
 | 5. Montaj (C) | ✅ bajarildi | 113/113 (14 tasi montaj) | Vaqt chizig'i, bo'lakli yig'ish (xotira o'zgarmas), subtitr siljishi tuzatildi, diktor o'tishda yutilmaydi, 3 yozuv tizimi shrifti |
 | 6. Yangi imkoniyatlar | ✅ bajarildi | 125/125 (12 tasi yangi imkoniyatlar) | Qahramon namunalari, rasmdan video, narx taxmini + tasdiq (409), sarf xulosasi |
 | 7. Veb | ✅ bajarildi | 126/126; `tsc` + `next build` toza | Narx oynasi, Modellar bo'limi, qahramonlar bloki, davom ettirish, sarf, uz/ru/en, `#token=` |
-| 8. PyPI va CI | — | — | |
+| 8. PyPI va CI | ✅ bajarildi (CI GitHub'da hali ishlamagan) | 126/126; wheel + toza venv smoke (Linux) | `hatch_build.py` (web/out → wheel), tests.yml, publish.yml, `scripts/smoke.py` |
 | 9. APK | — | — | |
 | 10. Ochiq kod | — | — | |
 | 11. Video material | — | — | |
@@ -134,11 +134,29 @@ O'lchovlar (konteyner: 2 CPU, 15 GB RAM; imageio-ffmpeg 9.0.2; sintetik 8 s lik 
 - Tekshiruv: Chrome (headless) bilan studiya, narx oynasi, banner, Modellar sahifasi uz/ru/en da ochildi, konsolda
   xato yo'q (409 — kutilgan tasdiq javobi).
 
+## 8-bosqich tafsilotlari (2026-12-31)
+
+- `hatch_build.py`: wheel yig'ilganda `web/out` → `ai_content_studio/web` (`ACS_REQUIRE_WEB=1` bo'lsa web/out siz
+  xato). sdist `web/out` ni ham oladi — sdist'dan yig'ilgan wheel'da ham veb bor. `pip install -e .` da veb repo'dagi
+  `web/out` dan beriladi.
+- Natija: wheel 7,2 MB (115 fayl: 64 veb, 3 shrift + litsenziya), sdist 7,1 MB, `node_modules`/`android` yo'q,
+  `twine check --strict` — PASSED. PyPI'da `ai-content-studio` nomi bo'sh (1-bosqichda tekshirilgan).
+- `scripts/smoke.py`: o'rnatilgan paketni bo'sh ma'lumotlar papkasi, kalitlarsiz, PATH'da Node va FFmpeg yo'q holda
+  ishga tushiradi; `/api/health` (ffmpeg — imageio'dan), `/`, `/studio/`, `/settings/`, so'ng demo rejimda mavzu →
+  ssenariy → to'liq tayyorlash → montaj (subtitr yozilgan) → mp4 yuklab olish. Konteynerda yangi venv + wheel bilan:
+  23,5 s lik 1080×1920 film, SMOKE OK.
+- `.github/workflows/tests.yml`: pytest (Ubuntu 3.11/3.12/3.13, Windows 3.11/3.13), veb (`tsc`, `next build`),
+  smoke (Windows va Ubuntu: wheel → toza venv → smoke.py). `publish.yml`: Release chiqqanda veb + testlar + build +
+  `twine check`, keyin `environment: pypi`, `id-token: write`, `pypa/gh-action-pypi-publish@release/v1`
+  (uzdublyaj namunasi). Action versiyalari uzdublyaj bilan bir xil; `setup-node@v7` rasmiy README'dan.
+- `imageio-ffmpeg>=0.8.2` (Linux va Windows binarlari shu versiyada tekshirilgan).
+
 ## Sinalmagan narsalar
 
 - Haqiqiy kalitlar bilan hech bir provayder hali sinalmagan (so'rov formatlari hujjat va mock bo'yicha).
 - Qahramon bir xilligi (namuna rasm bilan) va rasmdan video natijasining sifati faqat haqiqiy kalit bilan ko'rinadi.
 - Gemini Omni uzun so'rovni `background` rejimda yuborish (qayta yoqilganda davom ettirish uchun) hujjatda aniq emas; hozir sinxron.
 - imageio-ffmpeg'ning Windows binari faqat konfiguratsiya satri bo'yicha tekshirilgan, Windows'da montaj hali ishga tushirilmagan.
-- `ai-content-studio` buyrug'i Windows'da hali ishga tushirib ko'rilmagan.
+- `ai-content-studio` buyrug'i Windows'da hali ishga tushirib ko'rilmagan (tests.yml dagi Windows smoke shuni tekshiradi, lekin
+  GitHub'ga push qilinmagani uchun CI hali ishlamagan).
 - Brauzerni avtomatik ochish (`webbrowser.open`) konteynerda sinab bo'lmaydi.

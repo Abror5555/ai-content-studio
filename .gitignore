@@ -19,7 +19,7 @@ storage/
 dist/
 build/
 *.egg-info/
-# Tayyor veb fayllar: CI'da web/out dan nusxalanadi, git'ga kirmaydi
+# Tayyor veb fayllar wheel'ga web/out dan qo'shiladi (hatch_build.py); eski nusxa joyi
 src/ai_content_studio/web/
 
 # Kompyuterga sinxron qilish uchun vaqtinchalik fayllar

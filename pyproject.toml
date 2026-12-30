@@ -39,7 +39,7 @@ dependencies = [
     "google-auth>=2.30",
     "google-auth-oauthlib>=1.2",
     "google-api-python-client>=2.130",
-    "imageio-ffmpeg>=0.6.0",
+    "imageio-ffmpeg>=0.8.2",  # FFmpeg 9 (libass, xfade, x264) — Linux va Windows binarlari tekshirilgan
     "platformdirs>=4.0",
 ]
 
@@ -53,18 +53,22 @@ ai-content-studio = "ai_content_studio.cli:main"
 Homepage = "https://github.com/Abror5555/ai-content-studio"
 Source = "https://github.com/Abror5555/ai-content-studio"
 Issues = "https://github.com/Abror5555/ai-content-studio/issues"
+Changelog = "https://github.com/Abror5555/ai-content-studio/blob/main/CHANGELOG.md"
 
 [tool.hatch.version]
 path = "src/ai_content_studio/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ai_content_studio"]
-# web/ (tayyor veb fayllar) git'da yo'q, lekin wheel'ga kiradi
-artifacts = ["src/ai_content_studio/web/**"]
+
+# web/out -> ai_content_studio/web (hatch_build.py)
+[tool.hatch.build.targets.wheel.hooks.custom]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/ai_content_studio", "tests", "README.md", "LICENSE", "pyproject.toml"]
-artifacts = ["src/ai_content_studio/web/**"]
+include = ["src/ai_content_studio", "tests", "web/out", "hatch_build.py", "README.md", "README.en.md",
+           "CHANGELOG.md", "SECURITY.md", "LICENSE", "pyproject.toml", ".env.example"]
+# web/out git'da yo'q (.gitignore), lekin sdist'ga kiradi: sdist'dan yig'ilgan wheel'da ham veb bo'lsin
+artifacts = ["web/out/**"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

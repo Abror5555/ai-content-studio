@@ -14,10 +14,12 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 PACKAGE_WEB = Path(__file__).resolve().parent.parent / "web"
+# `pip install -e .` (ishlab chiqish): wheel yig'ilmaydi, repo'dagi web/out ishlatiladi
+REPO_WEB = Path(__file__).resolve().parents[3] / "web" / "out"
 
 
 def web_dir() -> Path | None:
-    for candidate in (os.environ.get("ACS_WEB_DIR", "").strip(), str(PACKAGE_WEB)):
+    for candidate in (os.environ.get("ACS_WEB_DIR", "").strip(), str(PACKAGE_WEB), str(REPO_WEB)):
         if candidate and (Path(candidate) / "index.html").is_file():
             return Path(candidate)
     return None

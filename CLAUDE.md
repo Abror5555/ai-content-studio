@@ -48,6 +48,8 @@
 - Testda kalit qo'yilsa, pullik endpointga `approved_usd` bering (aks holda 409).
 - Lokal (sessiya): `/home/claude/.venv-acs/bin/python -m pytest -q`.
 - Veb: `cd web && npx tsc --noEmit && npx next build` → `web/out`.
+- Paket: `ACS_REQUIRE_WEB=1 python -m build` (web/out wheel'ga `hatch_build.py` orqali kiradi); toza sinov:
+  yangi venv'ga wheel o'rnatib `python scripts/smoke.py`. CI: `.github/workflows/tests.yml`, reliz: `publish.yml`.
 
 ## Foydalanuvchi kompyuteri bilan sinxron
 - Loyiha: `C:\my_project\mantajor\ai-content-studio`. U yerdagi `.git` ga masofadan yozib bo'lmaydi.
