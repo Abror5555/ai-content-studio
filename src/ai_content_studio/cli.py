@@ -61,6 +61,14 @@ def lan_addresses() -> list[str]:
     return sorted(ip for ip in found if not is_loopback(ip))
 
 
+def browser_url(url: str, token: str) -> str:
+    """Token bo'lsa brauzer `#token=...` bilan ochiladi: veb uni saqlaydi va manzildan o'chiradi.
+    `#` qismi serverga yuborilmaydi (jurnallarda ko'rinmaydi)."""
+    from urllib.parse import quote
+
+    return f"{url}#token={quote(token, safe='')}" if token else url
+
+
 def _open_when_ready(url: str, health: str, timeout: float = 30.0) -> None:
     end = time.time() + timeout
     while time.time() < end:
@@ -133,7 +141,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"AI Content Studio {__version__}\n  Manzil: {url}\n  Ma'lumotlar: {settings.storage_dir}\n"
           "  To'xtatish: Ctrl+C")
     if not args.no_browser:
-        threading.Thread(target=_open_when_ready, args=(url, url + "api/health"), daemon=True).start()
+        threading.Thread(target=_open_when_ready, args=(browser_url(url, settings.app_access_token),
+                                                        url + "api/health"), daemon=True).start()
 
     from .main import app
 

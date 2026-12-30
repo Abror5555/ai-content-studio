@@ -11,7 +11,7 @@ import { useStatus } from "@/lib/status";
 export const KEY_META: Record<string, { label: string; link: string; secret: boolean }> = {
   anthropic_api_key: { label: "Anthropic · Claude", link: "https://console.anthropic.com/settings/keys", secret: true },
   openai_api_key: { label: "OpenAI · ChatGPT", link: "https://platform.openai.com/api-keys", secret: true },
-  gemini_api_key: { label: "Google · Gemini / Veo", link: "https://aistudio.google.com/apikey", secret: true },
+  gemini_api_key: { label: "Google · Gemini / Omni", link: "https://aistudio.google.com/apikey", secret: true },
   byteplus_api_key: { label: "BytePlus · Seedance", link: "https://console.byteplus.com/", secret: true },
   youtube_client_id: { label: "YouTube · Client ID", link: "https://console.cloud.google.com/apis/credentials", secret: false },
   youtube_client_secret: { label: "YouTube · Client secret", link: "https://console.cloud.google.com/apis/credentials", secret: true },

@@ -180,3 +180,10 @@ def test_youtube_redirect_follows_port(monkeypatch):
 
 def test_lan_addresses_are_not_loopback():
     assert all(not cli.is_loopback(ip) for ip in cli.lan_addresses())
+
+
+def test_browser_url_carries_token_in_fragment():
+    from ai_content_studio.cli import browser_url
+
+    assert browser_url("http://127.0.0.1:8000/", "") == "http://127.0.0.1:8000/"
+    assert browser_url("http://127.0.0.1:8000/", "a b&c") == "http://127.0.0.1:8000/#token=a%20b%26c"

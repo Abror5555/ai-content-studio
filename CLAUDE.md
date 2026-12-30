@@ -40,6 +40,8 @@
   Testlarda `client` fixture (conftest) Host/mijoz/server = 127.0.0.1 bilan ishlaydi.
 - `routers/web.py` — paket ichidagi `web/` (Next.js `web/out` nusxasi) ni beradi; ishlab chiqishda `ACS_WEB_DIR`.
 - `tests/` — pytest (`pytest` repo ildizidan). `web/` — Next.js manba, `web/android` — Capacitor.
+- Veb: pullik so'rov faqat `paidPost` (lib/api.ts) bilan — 409 bo'lsa `CostDialog` ochiladi. Matnlar `src/i18n/{uz,ru,en}.ts`
+  (uchalasida bir xil kalitlar, `tsc` tekshiradi). UI matnlarida model nomi yozilmaydi.
 
 ## Testlar
 - Kalitsiz va pulsiz ishlaydi; tashqi API'lar mock qilinadi; FFmpeg imageio-ffmpeg'dan olinadi.

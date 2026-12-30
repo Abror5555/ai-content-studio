@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useState } from "react";
-import { type Asset, ApiError, type Job, mediaUrl, type TextProvider } from "@/lib/api";
+import { type Asset, ApiError, CANCELLED, type CostSummary, type Job, mediaUrl, type TextProvider, usd } from "@/lib/api";
 import { useLanguages } from "@/lib/hooks";
 import { useApp } from "@/lib/i18n";
 import { useStatus } from "@/lib/status";
@@ -49,7 +49,10 @@ export function ContentLanguageSelect({ value, onChange }: { value: string; onCh
 }
 
 export function errorText(e: unknown, offline: string): string {
-  if (e instanceof ApiError) return e.status === 0 ? offline : e.message;
+  if (e instanceof ApiError) {
+    if (e.code === CANCELLED) return "";  // foydalanuvchi narx oynasida bekor qildi
+    return e.status === 0 ? offline : e.message;
+  }
   return String(e);
 }
 
@@ -61,7 +64,8 @@ export function ErrorBox({ error }: { error: string }) {
 export function JobBar({ job }: { job: Job | null }) {
   const { t } = useApp();
   if (!job) return null;
-  const label = { queued: t.common.queued, running: t.common.running, done: t.common.done, error: t.common.error }[job.status];
+  const label = { queued: t.common.queued, running: t.common.running, done: t.common.done, error: t.common.error,
+                  interrupted: t.jobs.interrupted }[job.status];
   return (
     <div className={`job job-${job.status}`}>
       <div className="job-top">
@@ -73,6 +77,20 @@ export function JobBar({ job }: { job: Job | null }) {
         <div style={{ width: `${Math.round(job.progress * 100)}%` }} />
       </div>
       {job.error && <div className="error">{job.error}</div>}
+    </div>
+  );
+}
+
+/** Ish oxiridagi sarf: "Sarflandi: $0.42 (taxmin $0.45)". Demo ish uchun ko'rsatilmaydi. */
+export function CostLine({ cost }: { cost?: CostSummary | null }) {
+  const { t } = useApp();
+  if (!cost || (!cost.spent_usd && !cost.estimated_usd && !cost.paid_calls)) return null;
+  return (
+    <div className="cost-line small">
+      <b>{t.cost.spent}: {usd(cost.spent_usd)}</b>
+      {cost.estimated_usd != null && <span className="muted"> · {t.cost.estimated}: {usd(cost.estimated_usd)}</span>}
+      {cost.unknown_price_calls > 0 && <span className="muted"> · {t.cost.unknownSome}</span>}
+      <span className="muted"> · {t.cost.providerNote}</span>
     </div>
   );
 }

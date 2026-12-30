@@ -89,7 +89,7 @@ def run_video(ctx: jobs.JobContext, params: dict) -> dict:
         return {"asset_id": asset["id"], "demo": demo}
 
     out = ctx.step("video", make, kind="video", provider=req.provider)
-    return {"asset": storage.get(out["asset_id"]), "demo": out["demo"]}
+    return {"asset": storage.get(out["asset_id"]), "demo": out["demo"], "cost": jobs.cost_summary(ctx.job_id)}
 
 
 @router.post("/videos/generate")
@@ -149,6 +149,7 @@ def run_scenes(ctx: jobs.JobContext, params: dict) -> dict:
         result["montage"] = ctx.step("montage", lambda s: render_clips(
             clips=clips, fmt=req.format, audio_asset_id=req.music_asset_id, burn_subtitles=req.burn_subtitles,
             title="Avto montaj"), kind="montage")
+    result["cost"] = jobs.cost_summary(ctx.job_id)
     return result
 
 

@@ -215,6 +215,7 @@ reja (plan_timeline): N_i kadr, d_i o'tish, S_i = S_{i-1} + N_{i-1} - d_i, ovoz 
 - `next build` (`output: "export"`) → `web/out` → paketga `ai_content_studio/web`. FastAPI: `StaticFiles(html=True)`, `/api` va `/media` dan keyin ulanadi.
 - Brauzerda backend manzili standart holda `window.location.origin` (bir xil manba, CORS kerak emas). APK'da Sozlamalardagi manzil va token ishlatiladi.
 - Yangi UI qismlari: Sozlamalar → "Modellar" (rol bo'yicha tanlash, holat va yopilish sanasi), narx tasdiqlash oynasi, "Davom ettirish" tugmasi, qahramonlar namunasi bloki, sarf xulosasi. Matnlar uz / ru / en.
+- Pullik so'rovlar faqat `paidPost` orqali (409 → `CostDialog` → `approved_usd` bilan qayta). Token: CLI brauzerni `#token=` bilan ochadi, `settings.ts` uni modul yuklanishida oladi.
 - APK: GitHub Actions'da `assembleRelease`, kalit (keystore) GitHub Secrets'da. Keystore'ni Siz yaratasiz va saqlaysiz.
 
 ## 11. Testlar va CI

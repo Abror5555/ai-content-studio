@@ -9,7 +9,7 @@
 | 4. SQLite (D) | ✅ bajarildi | 99/99 (8 tasi davom ettirish) | `studio.db`: jobs, steps, assets, cost_ledger; avtomatik davom ettirish |
 | 5. Montaj (C) | ✅ bajarildi | 113/113 (14 tasi montaj) | Vaqt chizig'i, bo'lakli yig'ish (xotira o'zgarmas), subtitr siljishi tuzatildi, diktor o'tishda yutilmaydi, 3 yozuv tizimi shrifti |
 | 6. Yangi imkoniyatlar | ✅ bajarildi | 125/125 (12 tasi yangi imkoniyatlar) | Qahramon namunalari, rasmdan video, narx taxmini + tasdiq (409), sarf xulosasi |
-| 7. Veb | — | — | |
+| 7. Veb | ✅ bajarildi | 126/126; `tsc` + `next build` toza | Narx oynasi, Modellar bo'limi, qahramonlar bloki, davom ettirish, sarf, uz/ru/en, `#token=` |
 | 8. PyPI va CI | — | — | |
 | 9. APK | — | — | |
 | 10. Ochiq kod | — | — | |
@@ -112,6 +112,27 @@ O'lchovlar (konteyner: 2 CPU, 15 GB RAM; imageio-ffmpeg 9.0.2; sintetik 8 s lik 
   turi bo'yicha. Testda 3 sahna × Seedance Flash 100 000 token = $1.41, ledger yig'indisi bilan bir xil.
 - Taxmin cheklovlari: diktor uzunligi 2,3 so'z/s deb olinadi; ssenariy chiqishi `1500 + 450 × sahna` token;
   namuna rasmlarning kirish tokenlari (Gemini) va OpenAI edits'dagi kirish rasmlari narxi hisobga olinmagan.
+
+## 7-bosqich tafsilotlari (2026-12-31)
+
+- `paidPost` (web/src/lib/api.ts): server 409 `cost_approval_required` qaytarsa narx oynasi (`CostDialog`) ochiladi:
+  jami, turi bo'yicha, har pullik qadam (model, narx), demo qadamlar soni, narxi noma'lum qadamlar ogohlantirishi.
+  "Tasdiqlash" — so'rov `approved_usd` bilan qayta ketadi; "Bekor qilish" — hech narsa boshlanmaydi (sinovda vazifalar
+  ro'yxati o'zgarmadi). Ishlatiladi: ssenariy, sahna amallari, qahramon namunasi, to'liq tayyorlash, rasm, video,
+  metama'lumot.
+- Studiya: "Qahramonlar" bloki (namuna rasm, "Namuna chizish", "O'z rasmim", ism/tavsif tahriri), sahnada qahramon
+  belgilari, "Sahna rasmidan boshlash" (image_to_video), "Narxni ko'rish" (dry_run), ish oxirida "Sarflandi: $…".
+  Standart ovoz endi Gemini TTS.
+- Sozlamalar → "Modellar": har rol uchun tanlov, standart/.env/sozlamadan belgisi, yopilish sanasi, narx; yopilgan
+  model tanlanmaydi; tahrir huquqi bo'lmasa faqat ko'rish.
+- To'xtagan vazifalar: yuqorida banner va bosh sahifadagi vazifalar ro'yxatida "Davom ettirish". Jonli sinov:
+  produce paytida `kill -9`, `AUTO_RESUME=false` bilan qayta yoqish → banner → bosish → vazifa `done`, `attempts=2`.
+- `ai-content-studio` token bilan ishga tushsa brauzer `…/#token=…` bilan ochiladi; veb tokenni birinchi so'rovdan
+  oldin saqlaydi va manzildan o'chiradi (`#` qismi serverga yuborilmaydi).
+- "veo" frontenddan olib tashlandi (Gemini Omni), eskirgan matnlar (gpt-image-1, Veo, Seedance 2.5, start-backend.bat)
+  yangilandi; model nomlari UI matnlarida yozilmaydi, reestrdan keladi.
+- Tekshiruv: Chrome (headless) bilan studiya, narx oynasi, banner, Modellar sahifasi uz/ru/en da ochildi, konsolda
+  xato yo'q (409 — kutilgan tasdiq javobi).
 
 ## Sinalmagan narsalar
 

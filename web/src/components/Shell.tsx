@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import CostDialog from "@/components/CostDialog";
 import Icon, { type IconName } from "@/components/Icon";
 import Onboarding from "@/components/Onboarding";
+import ResumeBanner from "@/components/ResumeBanner";
 import { useApp } from "@/lib/i18n";
 import type { UiLang } from "@/lib/settings";
 import { useStatus } from "@/lib/status";
@@ -86,6 +88,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           </div>
         </header>
         {offline && <div className="offline-bar"><Icon name="alert" size={16} /> {t.onboarding.offline}</div>}
+        {!offline && <ResumeBanner />}
         <main className="content">{children}</main>
       </div>
       <nav className="bottom-nav">
@@ -97,6 +100,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         ))}
       </nav>
       <Onboarding />
+      <CostDialog />
     </div>
   );
 }

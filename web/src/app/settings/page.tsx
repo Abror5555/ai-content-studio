@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Icon from "@/components/Icon";
 import KeysForm, { AI_KEYS, SOCIAL_KEYS } from "@/components/KeysForm";
+import ModelsSettings from "@/components/ModelsSettings";
 import { Card, ContentLanguageSelect, ErrorBox, errorText, Field, PageHeader } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useApp } from "@/lib/i18n";
@@ -55,6 +56,7 @@ export default function SettingsPage() {
             <p className="muted small">{t.settings.keysNote}</p>
             <KeysForm fields={AI_KEYS} />
           </Card>
+
           <Card>
             <h2><Icon name="send" /> {t.onboarding.socialTitle}</h2>
             <p className="muted small">{t.onboarding.socialText}</p>
@@ -90,6 +92,10 @@ export default function SettingsPage() {
           </Card>
         </div>
       </div>
+      <Card className="models-card">
+        <h2 id="models"><Icon name="cpu" /> {t.models.title}</h2>
+        <ModelsSettings />
+      </Card>
     </>
   );
 }

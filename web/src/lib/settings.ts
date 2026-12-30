@@ -48,3 +48,22 @@ export function saveSettings(s: AppSettings): void {
   window.localStorage.setItem(KEY, JSON.stringify(s));
   window.dispatchEvent(new Event("acs-settings"));
 }
+
+/**
+ * `ai-content-studio` token bilan ishga tushganda brauzerni `#token=...` bilan ochadi. Token birinchi API
+ * so'rovidan oldin saqlanadi (modul yuklanishida) va manzildan olib tashlanadi (tarixda qolmasin).
+ */
+function takeTokenFromHash(): void {
+  if (typeof window === "undefined") return;
+  const m = window.location.hash.match(/(?:^#|&)token=([^&]+)/);
+  if (!m) return;
+  try {
+    const current = loadSettings();
+    window.localStorage.setItem(KEY, JSON.stringify({ ...current, token: decodeURIComponent(m[1]) }));
+  } catch {
+    /* localStorage yo'q — token qo'lda kiritiladi */
+  }
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+}
+
+takeTokenFromHash();
