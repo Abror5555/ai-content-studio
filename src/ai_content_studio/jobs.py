@@ -164,6 +164,26 @@ def steps(job_id: str) -> list[dict]:
              "error": r["error"]} for r in rows]
 
 
+def cost_summary(job_id: str) -> dict:
+    """Vazifa narxi: taxmin, tasdiqlangan va (reestr narxlari bo'yicha) sarflangan summa, turi bo'yicha."""
+    conn = db.connect()
+    j = conn.execute("SELECT cost_estimate_usd, cost_approved_usd, cost_spent_usd FROM jobs WHERE id=?",
+                     (job_id,)).fetchone()
+    rows = conn.execute("SELECT l.usage_json, l.usd, s.kind FROM cost_ledger l LEFT JOIN steps s "
+                        "ON s.job_id=l.job_id AND s.key=l.step_key WHERE l.job_id=?", (job_id,)).fetchall()
+    by_kind: dict[str, float] = {}
+    unknown = 0
+    for r in rows:
+        by_kind[r["kind"] or "other"] = by_kind.get(r["kind"] or "other", 0.0) + (r["usd"] or 0.0)
+        if not costs.usage_cost(json.loads(r["usage_json"] or "{}"))[1]:
+            unknown += 1
+    return {"estimated_usd": j["cost_estimate_usd"] if j else None,
+            "approved_usd": j["cost_approved_usd"] if j else None,
+            "spent_usd": round((j["cost_spent_usd"] or 0.0) if j else 0.0, 6),
+            "by_kind": {k: round(x, 6) for k, x in by_kind.items()}, "paid_calls": len(rows), "unknown_price_calls": unknown,
+            "note": "Reestr narxlari bo'yicha hisob. Haqiqiy summa provayder kabinetida."}
+
+
 def _insert(kind: str, title: str, *, runner_name: str | None, params: dict | None, **extra) -> str:
     job_id = uuid.uuid4().hex[:12]
     now = time.time()

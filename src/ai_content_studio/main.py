@@ -6,11 +6,12 @@ API hujjatlari:   http://127.0.0.1:8000/docs
 """
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, storage
+from . import __version__, models, storage
 from .config import get_settings
 from .routers import core, create, montage, publish, settings as settings_router, setup, studio, web
 from .security import SecurityMiddleware
@@ -28,6 +29,12 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="AI Content Studio", version=__version__, lifespan=lifespan,
               description="Rasm, video, montaj va YouTube/Instagram'ga yuklash uchun API")
+
+
+@app.exception_handler(models.ModelUnavailable)
+async def _model_unavailable(request: Request, exc: models.ModelUnavailable):
+    """Yopilgan model: qayerda aniqlansa ham (narx taxmini, so'rov) — 409 va tushunarli xabar."""
+    return JSONResponse(status_code=409, content={"detail": exc.as_dict()})
 
 app.add_middleware(
     CORSMiddleware,

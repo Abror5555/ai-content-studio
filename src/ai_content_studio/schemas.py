@@ -10,7 +10,13 @@ VideoProvider = Literal["omni", "seedance_flash", "seedance", "veo"]  # "veo" �
 Transition = Literal["cut", "fade", "dissolve", "slideleft", "wipeleft"]
 
 
-class EnhanceRequest(BaseModel):
+class CostApproval(BaseModel):
+    """Pullik so'rovlar uchun (estimates.py): dry_run — faqat taxmin; approved_usd — foydalanuvchi tasdiqlagan summa."""
+    approved_usd: float | None = Field(None, ge=0)
+    dry_run: bool = False
+
+
+class EnhanceRequest(CostApproval):
     idea: str = Field(min_length=2, max_length=4000)
     target: Literal["image", "video"] = "image"
     content_language: str = "uz"
@@ -18,7 +24,7 @@ class EnhanceRequest(BaseModel):
     provider: TextProvider = "claude"
 
 
-class ImageRequest(BaseModel):
+class ImageRequest(CostApproval):
     prompt: str = Field(min_length=2, max_length=4000)
     provider: ImageProvider = "gemini"
     aspect_ratio: Aspect = "1:1"
@@ -29,7 +35,7 @@ class ImageRequest(BaseModel):
     style: str = ""
 
 
-class VideoRequest(BaseModel):
+class VideoRequest(CostApproval):
     prompt: str = Field(min_length=2, max_length=4000)
     provider: VideoProvider = "omni"
     aspect_ratio: Literal["9:16", "16:9", "1:1"] = "9:16"
@@ -41,7 +47,7 @@ class VideoRequest(BaseModel):
     content_language: str = "uz"
 
 
-class PlanRequest(BaseModel):
+class PlanRequest(CostApproval):
     topic: str = Field(min_length=2, max_length=4000)
     format: Literal["short", "long"] = "short"
     target_seconds: int = Field(30, ge=8, le=1800)
@@ -59,7 +65,7 @@ class Scene(BaseModel):
     transition: str = "cut"
 
 
-class GenerateScenesRequest(BaseModel):
+class GenerateScenesRequest(CostApproval):
     scenes: list[Scene]
     format: Literal["short", "long"] = "short"
     video_provider: VideoProvider = "omni"
@@ -86,7 +92,7 @@ class MontageRequest(BaseModel):
     title: str = ""
 
 
-class MetadataRequest(BaseModel):
+class MetadataRequest(CostApproval):
     summary: str = Field(min_length=2, max_length=6000)
     content_language: str = "uz"
     platform: Literal["youtube", "instagram"] = "youtube"
@@ -111,7 +117,7 @@ class InstagramPublishRequest(BaseModel):
 
 # --- Studiya (ssenariy -> sahnalar -> to'liq tayyorlash) ---
 
-class ScriptRequest(BaseModel):
+class ScriptRequest(CostApproval):
     topic: str = Field(min_length=2, max_length=6000)
     provider: TextProvider = "claude"
     format: Literal["short", "long"] = "long"
@@ -133,28 +139,41 @@ class StudioScene(BaseModel):
     narration: str = ""
     on_screen_text: str = ""
     transition: Transition = "cut"
+    characters: list[str] = Field(default_factory=list, max_length=20)  # sahnadagi qahramonlar (nomi)
     image_asset_id: str | None = None
     audio_asset_id: str | None = None
     video_asset_id: str | None = None
+
+
+class StudioCharacter(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    description: str = Field("", max_length=2000)
+    ref_asset_id: str | None = None  # namuna rasm (yaratilgan yoki yuklangan)
 
 
 class ProjectUpdate(BaseModel):
     title: str | None = Field(None, max_length=200)
     description: str | None = None
     style_guide: str | None = None
+    characters: list[StudioCharacter] | None = Field(None, max_length=30)
     scenes: list[StudioScene] | None = Field(None, max_length=300)
 
 
-class SceneAction(BaseModel):
+class CharacterRefRequest(CostApproval):
+    image_provider: ImageProvider = "gemini"
+
+
+class SceneAction(CostApproval):
     image_provider: ImageProvider = "gemini"
     voice_provider: VoiceProvider = "gemini"
     voice: str = ""
     voice_style: str = ""
     video_provider: VideoProvider = "seedance_flash"
     resolution: Literal["360p", "480p", "720p", "1080p", "4k"] = "720p"
+    image_to_video: bool = True  # sahna kadri videoning birinchi kadri bo'ladi (yo'q bo'lsa avval yaratiladi)
 
 
-class ProduceRequest(BaseModel):
+class ProduceRequest(CostApproval):
     mode: Literal["auto", "manual"] = "auto"
     image_provider: ImageProvider = "gemini"
     voice_provider: VoiceProvider | Literal["none"] = "gemini"
@@ -166,6 +185,8 @@ class ProduceRequest(BaseModel):
     music_asset_id: str | None = None
     music_volume: float = Field(0.18, ge=0, le=1)
     regenerate: bool = False
+    image_to_video: bool = True
+    character_refs: bool = True  # namunasi yo'q qahramonlar uchun avval namuna rasm yaratiladi
 
 
 class SetupKeysRequest(BaseModel):

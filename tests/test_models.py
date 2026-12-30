@@ -318,7 +318,7 @@ def test_check_response(status, body, raises):
 def test_api_reports_unavailable_model_clearly(client, keys, monkeypatch):
     fake = FakeHTTP(lambda u, kw: (404, {"error": {"message": "models/gpt-6.2-sol is not found"}}))
     monkeypatch.setattr(httpx, "post", fake)
-    r = client.post("/api/prompts/enhance", json={"idea": "tog'dagi qal'a", "provider": "openai"})
+    r = client.post("/api/prompts/enhance", json={"idea": "tog'dagi qal'a", "provider": "openai", "approved_usd": 1})
     assert r.status_code == 409
     d = r.json()["detail"]
     assert d["code"] == "model_unavailable" and d["model"] == "gpt-6.2-sol" and "Sozlamalar" in d["message"]

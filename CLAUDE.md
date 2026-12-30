@@ -24,7 +24,13 @@
 - `db.py` — SQLite (`studio.db`, WAL, oqim boshiga ulanish). `jobs.py` — vazifa/qadam dvigateli: `@jobs.runner` +
   `jobs.start(...)` (davom ettiriladi), `ctx.step(key, fn)` (bajarilgan qadam qayta ishlamaydi), `sctx.set_external(id)`.
   `storage.py` indeksi ham SQLite'da. Testlarda qayta yoqish: `jobs.wait_all(); db.reset_for_tests(); jobs.recover()`.
-- `costs.py` — `usage_cost(entry)` reestr narxlari bo'yicha.
+- `costs.py` — `usage_cost(entry)` reestr narxlari bo'yicha. `estimates.py` — pullik endpoint oldidan taxmin:
+  `Item` lar → `estimates.gate(items, approved_usd, dry_run)` (yetmasa 409 `cost_approval_required`),
+  `jobs.start(..., **estimates.job_extra(est, approved))`, natijada `jobs.cost_summary(job_id)`. Yangi pullik
+  endpoint qo'shilsa — so'rov modeli `CostApproval` dan meros oladi va gate'dan o'tadi.
+- Studiya: qahramon `{name, description, ref_asset_id}`, sahnada `characters` (nomlar); sahna rasmi so'roviga
+  namunalar (`_ref_bytes`); `image_to_video` — sahna rasmi videoning birinchi kadri. Qaysi qadam bajarilishi
+  `_scene_needs` da (taxmin va ijro bitta qoida).
 - `services/usage.py` — provayderlar sarfni yozadi (`usage.record`), vazifa `usage.collect()` bilan yig'adi.
 - Video: `services/omni.py` (Gemini Omni, Interactions), `services/seedance.py`; `video_providers` ("veo" → "omni" alias).
 - `services/montage.py` — `plan_timeline` (kadrlar, FPS 30, 1600 namuna/kadr) → har klip/o'tish alohida ffmpeg →
@@ -37,6 +43,7 @@
 
 ## Testlar
 - Kalitsiz va pulsiz ishlaydi; tashqi API'lar mock qilinadi; FFmpeg imageio-ffmpeg'dan olinadi.
+- Testda kalit qo'yilsa, pullik endpointga `approved_usd` bering (aks holda 409).
 - Lokal (sessiya): `/home/claude/.venv-acs/bin/python -m pytest -q`.
 - Veb: `cd web && npx tsc --noEmit && npx next build` → `web/out`.
 

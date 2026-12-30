@@ -207,7 +207,8 @@ reja (plan_timeline): N_i kadr, d_i o'tish, S_i = S_{i-1} + N_{i-1} - d_i, ovoz 
 ## 9. Yangi imkoniyatlar
 
 - **Qahramon bir xilligi:** ssenariydagi har qahramonga namuna rasm (`character_refs`: name → asset_id), oq fonda, to'liq bo'y. Sahna rasmida shu sahnadagi qahramonlarning namunalari rasm kirishi sifatida beriladi (Gemini rasm: `inlineData` qismlari; OpenAI: `/v1/images/edits` rasm kirishlari). Ssenariy sxemasiga sahnadagi qahramonlar ro'yxati (`characters_in_scene`) qo'shiladi.
-- **Rasmdan video:** sahna kadri bo'lsa, u videoning birinchi kadri bo'ladi: Seedance `content[].role = "first_frame"` (+ `ratio: adaptive`), Gemini Omni `input` ga rasm + prompt. Kadr yo'q bo'lsa avval rasm yaratiladi (narx taxminiga qo'shiladi).
+- **Rasmdan video:** sahna kadri bo'lsa, u videoning birinchi kadri bo'ladi: Seedance `content[].role = "first_frame"` (+ `ratio: adaptive`), Gemini Omni `input` ga rasm + prompt. Kadr yo'q bo'lsa avval rasm yaratiladi (narx taxminiga qo'shiladi). Kadrsiz Omni so'roviga qahramon namunalari beriladi.
+- **Narx taxmini va tasdiq (`estimates.py`):** pullik endpoint → `Item` lar (kalit, tur, provayder, model, usd, narx ma'lummi, demo) → `summarize` → `require(approved_usd)`. Tasdiq yetarli bo'lmasa 409 `{"code": "cost_approval_required", "estimate"}`; veb shu javobda oyna ochib, so'rovni `approved_usd` bilan qayta yuboradi. `dry_run=true` — faqat taxmin. Taxmin va sarf bitta formula (`costs.usage_cost`) bilan. Vazifa yozuvida `cost_estimate_usd`, `cost_approved_usd`; natijada `jobs.cost_summary` (sarflangan, turi bo'yicha). Qayta yoqilgan vazifa qayta tasdiq so'ramaydi.
 
 ## 10. Veb va Android
 

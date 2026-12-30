@@ -109,6 +109,7 @@ def script(topic: str, *, content_language: str, fmt: str, target_seconds: int, 
             "video_prompt": prompt + ", slow camera push-in",
             "narration": line.format(t=topic.strip()), "on_screen_text": "", "mood": "warm",
             "transition": "fade" if i in (0, len(chosen) - 1) else "cut",
+            "characters": ["Hero"],
         })
     return {
         "title": f"[DEMO] {topic.strip()[:80]}",

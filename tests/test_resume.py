@@ -82,7 +82,8 @@ def fake_seedance(monkeypatch, settings_env):
     return install
 
 
-PRODUCE = {"mode": "auto", "voice_provider": "gemini", "video_provider": "seedance_flash", "burn_subtitles": False}
+PRODUCE = {"mode": "auto", "voice_provider": "gemini", "video_provider": "seedance_flash", "burn_subtitles": False,
+           "approved_usd": 100}
 
 
 def test_resume_after_restart_does_not_pay_twice(client, demo_project, fake_seedance):

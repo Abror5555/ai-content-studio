@@ -8,7 +8,7 @@
 | 3. Modellar (A) | ✅ bajarildi | 91/91 (24 tasi modellar) | `models.py` reestri, Sozlamalar API, yangi API'lar (Interactions), yopilgan model xabari |
 | 4. SQLite (D) | ✅ bajarildi | 99/99 (8 tasi davom ettirish) | `studio.db`: jobs, steps, assets, cost_ledger; avtomatik davom ettirish |
 | 5. Montaj (C) | ✅ bajarildi | 113/113 (14 tasi montaj) | Vaqt chizig'i, bo'lakli yig'ish (xotira o'zgarmas), subtitr siljishi tuzatildi, diktor o'tishda yutilmaydi, 3 yozuv tizimi shrifti |
-| 6. Yangi imkoniyatlar | — | — | |
+| 6. Yangi imkoniyatlar | ✅ bajarildi | 125/125 (12 tasi yangi imkoniyatlar) | Qahramon namunalari, rasmdan video, narx taxmini + tasdiq (409), sarf xulosasi |
 | 7. Veb | — | — | |
 | 8. PyPI va CI | — | — | |
 | 9. APK | — | — | |
@@ -90,9 +90,33 @@ O'lchovlar (konteyner: 2 CPU, 15 GB RAM; imageio-ffmpeg 9.0.2; sintetik 8 s lik 
   (oldin diktor ovozi ham 2 baravar pasayardi).
 - Koreys (hangul) va devanagari uchun shrift yo'q — ular tizim shriftiga qoladi.
 
+## 6-bosqich tafsilotlari (2026-12-31)
+
+- **Qahramonlar:** ssenariy sxemasida har sahnaga `characters` (nomlar) qo'shildi; loyihada qahramon =
+  `{name, description, ref_asset_id}`. Namuna: `POST /api/studio/projects/{id}/characters/{i}/ref` (oq fon, to'liq bo'y,
+  9:16) yoki o'z rasmingizni yuklab `PUT /projects/{id}` (`characters[i].ref_asset_id`). Sahna rasmi so'roviga shu
+  sahnadagi qahramonlar namunasi qo'shiladi (Gemini: `inlineData` matndan oldin; OpenAI: `/v1/images/edits`).
+  Ro'yxat bo'sh bo'lsa, nomi matnda uchragan qahramonlar olinadi. "To'liq tayyorlash" namunasi yo'q qahramonlarga avval
+  namuna yaratadi (`character_refs`, o'chirsa bo'ladi).
+- **Rasmdan video** (`image_to_video`, standart yoqilgan): sahna kadri videoning birinchi kadri. Seedance: `content[]`
+  da `role: first_frame` (base64 data URL) + `ratio: adaptive`; Omni: `input` da rasm + "birinchi kadrdan boshlang"
+  matni. Kadr yo'q bo'lsa avval rasm yaratiladi (narxga qo'shiladi). Testda yuborilgan kadr baytma-bayt sahna rasmi bilan
+  bir xil.
+- **Narx:** `estimates.py`. Barcha pullik endpointlar (ssenariy, reja, prompt, metama'lumot, rasm, video, sahna,
+  qahramon, to'liq tayyorlash): `dry_run` — faqat taxmin; kalit bor va `approved_usd` yetarli emas — 409
+  `cost_approval_required` + taxmin (har qadam, turi bo'yicha). Kalit yo'q (demo) — $0, tasdiq so'ralmaydi. Narxi
+  reestrda yo'q pullik ish (masalan OpenAI TTS) — summasi kichik bo'lsa ham tasdiq so'raladi. Tayyor qismlar (bor
+  ovoz/rasm/video, namunasi bor qahramon) taxminga kirmaydi. `COST_CONFIRM_ABOVE_USD` — shu summagacha tasdiqsiz
+  (standart 0). Yopilgan model taxminda ham 409 `model_unavailable` (umumiy ishlovchi `main.py` da).
+- **Sarf:** vazifa natijasida `cost` = taxmin, tasdiqlangan, sarflangan (cost_ledger, reestr narxlari bo'yicha),
+  turi bo'yicha. Testda 3 sahna × Seedance Flash 100 000 token = $1.41, ledger yig'indisi bilan bir xil.
+- Taxmin cheklovlari: diktor uzunligi 2,3 so'z/s deb olinadi; ssenariy chiqishi `1500 + 450 × sahna` token;
+  namuna rasmlarning kirish tokenlari (Gemini) va OpenAI edits'dagi kirish rasmlari narxi hisobga olinmagan.
+
 ## Sinalmagan narsalar
 
 - Haqiqiy kalitlar bilan hech bir provayder hali sinalmagan (so'rov formatlari hujjat va mock bo'yicha).
+- Qahramon bir xilligi (namuna rasm bilan) va rasmdan video natijasining sifati faqat haqiqiy kalit bilan ko'rinadi.
 - Gemini Omni uzun so'rovni `background` rejimda yuborish (qayta yoqilganda davom ettirish uchun) hujjatda aniq emas; hozir sinxron.
 - imageio-ffmpeg'ning Windows binari faqat konfiguratsiya satri bo'yicha tekshirilgan, Windows'da montaj hali ishga tushirilmagan.
 - `ai-content-studio` buyrug'i Windows'da hali ishga tushirib ko'rilmagan.

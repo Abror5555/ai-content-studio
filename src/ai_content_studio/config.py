@@ -70,6 +70,8 @@ class Settings(BaseSettings):
 
     # Server qayta yoqilganda to'xtagan vazifalarni avtomatik davom ettirish (narx oldin tasdiqlangan doirada)
     auto_resume: bool = True
+    # Shu summadan (USD) oshmagan pullik ish tasdiqsiz boshlanadi. 0 — har pullik ishda tasdiq so'raladi.
+    cost_confirm_above_usd: float = 0.0
 
     # Onboarding tugaganini bildiradi (secrets.json'da saqlanadi)
     onboarded: bool = False

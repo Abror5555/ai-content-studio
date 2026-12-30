@@ -43,16 +43,19 @@ def create(plan: dict[str, Any], settings: dict[str, Any]) -> dict:
             "location": sc.get("location", ""), "mood": sc.get("mood", ""),
             "image_prompt": sc.get("image_prompt", ""), "video_prompt": sc.get("video_prompt", ""),
             "narration": sc.get("narration", ""), "on_screen_text": sc.get("on_screen_text", ""),
-            "transition": sc.get("transition", "cut"),
+            "transition": sc.get("transition", "cut"), "characters": list(sc.get("characters") or []),
             "image_asset_id": None, "audio_asset_id": None, "video_asset_id": None,
         })
     project = {
         "id": pid, "created_at": now, "updated_at": now,
         "title": plan.get("title", ""), "logline": plan.get("logline", ""),
         "description": plan.get("description", ""), "tags": plan.get("tags", []),
-        "style_guide": plan.get("style_guide", ""), "characters": plan.get("characters", []),
+        "style_guide": plan.get("style_guide", ""),
+        "characters": [{"name": c.get("name", ""), "description": c.get("description", ""), "ref_asset_id": None}
+                       for c in plan.get("characters", []) if c.get("name")],
         "demo": bool(plan.get("demo")),
-        "settings": settings, "scenes": scenes, "output_asset_id": None,
+        "settings": {k: v for k, v in settings.items() if k not in ("approved_usd", "dry_run")},
+        "scenes": scenes, "output_asset_id": None,
     }
     save(project)
     return project
@@ -91,6 +94,24 @@ def update_scene(pid: str, scene_id: str, **fields: Any) -> dict:
         for sc in project["scenes"]:
             if sc["id"] == scene_id:
                 sc.update(fields)
+        project["updated_at"] = time.time()
+        p = _path(pid)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(p)
+    return project
+
+
+def update_character(pid: str, index: int, **fields: Any) -> dict:
+    """Bitta qahramonni atomar yangilaydi (masalan, namuna rasm)."""
+    with _lock:
+        project = get(pid)
+        if not project:
+            raise KeyError(pid)
+        chars = project.setdefault("characters", [])
+        if not 0 <= index < len(chars):
+            raise IndexError(index)
+        chars[index].update(fields)
         project["updated_at"] = time.time()
         p = _path(pid)
         tmp = p.with_suffix(".tmp")
