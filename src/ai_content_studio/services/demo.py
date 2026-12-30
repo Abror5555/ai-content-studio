@@ -5,9 +5,10 @@ rasmning sekin harakatlanuvchi klipi bo'ladi. Hech qanday pullik so'rov yuborilm
 from __future__ import annotations
 
 import hashlib
-import subprocess
 import tempfile
 from pathlib import Path
+
+from . import ffmpeg_utils
 
 PALETTES = [
     ("0x7c5cff", "0x22d3ee"), ("0xf59e0b", "0xef4444"), ("0x22c55e", "0x0ea5e9"),
@@ -47,10 +48,8 @@ def _seed(text: str) -> int:
     return int(hashlib.sha1(text.encode("utf-8")).hexdigest()[:8], 16)
 
 
-def _run(cmd: list[str]) -> None:
-    proc = subprocess.run(cmd, capture_output=True, text=True)
-    if proc.returncode != 0:
-        raise RuntimeError(f"ffmpeg xatosi (demo): {proc.stderr[-600:]}")
+def _run(args: list[str]) -> None:
+    ffmpeg_utils.run(args)
 
 
 def image(prompt: str, aspect_ratio: str = "1:1") -> bytes:
@@ -58,7 +57,7 @@ def image(prompt: str, aspect_ratio: str = "1:1") -> bytes:
     c0, c1 = PALETTES[_seed(prompt) % len(PALETTES)]
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "demo.png"
-        _run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+        _run(["-f", "lavfi", "-i",
               f"gradients=s={w}x{h}:c0={c0}:c1={c1}:x0=0:y0=0:x1={w}:y1={h}:nb_colors=2",
               "-vf", "vignette=PI/5", "-frames:v", "1", str(out)])
         return out.read_bytes()
@@ -73,7 +72,7 @@ def audio(text: str) -> bytes:
     """Matn uzunligiga mos jim audio (mp3)."""
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "demo.mp3"
-        _run(["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=channel_layout=mono:sample_rate=24000",
+        _run(["-f", "lavfi", "-i", "anullsrc=channel_layout=mono:sample_rate=24000",
               "-t", str(speech_seconds(text)), "-c:a", "libmp3lame", "-b:a", "64k", str(out)])
         return out.read_bytes()
 
@@ -85,7 +84,7 @@ def video(prompt: str, aspect_ratio: str = "16:9", duration: int = 6) -> bytes:
         img.write_bytes(image(prompt, aspect_ratio))
         out = Path(tmp) / "demo.mp4"
         frames = int(duration * 24)
-        _run(["ffmpeg", "-y", "-loop", "1", "-i", str(img), "-vf",
+        _run(["-loop", "1", "-i", str(img), "-vf",
               f"zoompan=z='min(zoom+0.0015,1.2)':d={frames}:s={w}x{h}:fps=24,format=yuv420p",
               "-t", str(duration), "-c:v", "libx264", "-preset", "veryfast", str(out)])
         return out.read_bytes()

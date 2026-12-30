@@ -11,8 +11,19 @@ venv/
 *.env
 !.env.example
 
-# Backend ma'lumotlari
-backend/storage/
+# Ma'lumotlar (v0.2 da backend/storage; v0.3 da foydalanuvchi papkasida)
+backend/
+storage/
+
+# Paket yig'ish
+dist/
+build/
+*.egg-info/
+# Tayyor veb fayllar: CI'da web/out dan nusxalanadi, git'ga kirmaydi
+src/ai_content_studio/web/
+
+# Kompyuterga sinxron qilish uchun vaqtinchalik fayllar
+.sync/
 
 # Node / Next.js
 node_modules/
@@ -20,6 +31,7 @@ web/.next/
 web/out/
 *.tsbuildinfo
 next-env.d.ts
+web/AGENTS.md
 
 # Android build
 web/android/.gradle/

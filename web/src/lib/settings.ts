@@ -11,20 +11,36 @@ export interface AppSettings {
 
 const KEY = "acs.settings";
 
+const FALLBACK_BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
+
+/**
+ * Backend manzili:
+ *  - `ai-content-studio` buyrug'i ochgan sahifa backendning o'zidan keladi → o'sha manzil (window.location.origin);
+ *  - `next dev` (3000-port) yoki Android ilova (Capacitor) → NEXT_PUBLIC_BACKEND_URL yoki Sozlamalardagi manzil.
+ */
+export function defaultBackendUrl(): string {
+  if (typeof window === "undefined") return FALLBACK_BACKEND;
+  const native = Boolean((window as any).Capacitor?.isNativePlatform?.());
+  const { protocol, port, origin } = window.location;
+  if (native || !protocol.startsWith("http") || port === "3000") return FALLBACK_BACKEND;
+  return origin;
+}
+
 export const DEFAULT_SETTINGS: AppSettings = {
-  backendUrl: process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000",
+  backendUrl: FALLBACK_BACKEND,
   token: "",
   uiLang: "uz",
   contentLanguage: "uz",
 };
 
 export function loadSettings(): AppSettings {
-  if (typeof window === "undefined") return DEFAULT_SETTINGS;
+  const defaults = { ...DEFAULT_SETTINGS, backendUrl: defaultBackendUrl() };
+  if (typeof window === "undefined") return defaults;
   try {
     const raw = window.localStorage.getItem(KEY);
-    return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : DEFAULT_SETTINGS;
+    return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
   } catch {
-    return DEFAULT_SETTINGS;
+    return defaults;
   }
 }
 

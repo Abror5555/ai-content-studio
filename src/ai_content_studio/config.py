@@ -1,8 +1,8 @@
 """Ilova sozlamalari.
 
 Qiymatlar ikki joydan olinadi:
-1. `backend/.env` fayli (yoki muhit o'zgaruvchilari);
-2. `storage/secrets.json` — ilovaning birinchi ochilishida (onboarding) yoki
+1. ma'lumotlar papkasidagi `.env` fayli (yoki muhit o'zgaruvchilari), qarang `paths.py`;
+2. `<ma'lumotlar papkasi>/secrets.json` — ilovaning birinchi ochilishida (onboarding) yoki
    Sozlamalar sahifasida kiritilgan API kalitlari. Bu fayl faqat backend'da
    turadi, kalitlar hech qachon frontendga qaytarilmaydi.
 Ikkinchisi birinchisidan ustun.
@@ -15,7 +15,10 @@ import threading
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from . import paths
 
 # Onboarding/Sozlamalar orqali o'zgartirish mumkin bo'lgan maydonlar
 SECRET_FIELDS = (
@@ -26,7 +29,7 @@ _lock = threading.Lock()
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file_encoding="utf-8", extra="ignore")
 
     # --- AI provayderlar ---
     anthropic_api_key: str = ""
@@ -47,20 +50,29 @@ class Settings(BaseSettings):
     seedance_flash_model: str = "dreamina-seedance-2-5-flash-261115"
     seedance_model: str = "dreamina-seedance-2-5-260628"
 
-    storage_dir: Path = Path("./storage")
+    # Ma'lumotlar papkasi (v0.2 dagi `storage/`): assets/, projects/, secrets.json, ...
+    storage_dir: Path = Field(default_factory=paths.data_dir)
     cors_origins: str = "http://localhost:3000,capacitor://localhost,http://localhost,https://localhost"
     public_base_url: str = ""
     app_access_token: str = ""
 
     youtube_client_id: str = ""
     youtube_client_secret: str = ""
-    youtube_redirect_uri: str = "http://localhost:8000/api/youtube/callback"
+    # Bo'sh bo'lsa: http://localhost:<port>/api/youtube/callback (port — ilova ishlayotgan port)
+    youtube_redirect_uri: str = ""
 
     instagram_access_token: str = ""
     instagram_user_id: str = ""
 
     # Onboarding tugaganini bildiradi (secrets.json'da saqlanadi)
     onboarded: bool = False
+
+    @property
+    def youtube_redirect(self) -> str:
+        if self.youtube_redirect_uri:
+            return self.youtube_redirect_uri
+        port = os.environ.get("ACS_PORT", "8000")
+        return f"http://localhost:{port}/api/youtube/callback"
 
     @property
     def cors_list(self) -> list[str]:
@@ -123,7 +135,7 @@ def write_secrets(values: dict, *, clear: list[str] | None = None, onboarded: bo
 
 @lru_cache
 def get_settings() -> Settings:
-    s = Settings()
+    s = Settings(_env_file=paths.env_file())
     s.storage_dir.mkdir(parents=True, exist_ok=True)
     for k, v in read_secrets(s.storage_dir).items():
         if k in SECRET_FIELDS and v:

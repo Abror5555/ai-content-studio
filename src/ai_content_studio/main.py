@@ -1,19 +1,20 @@
-"""ai-content-studio backend.
+"""AI Content Studio backend.
 
-Ishga tushirish:  uvicorn app.main:app --reload --port 8000
-API hujjatlari:   http://localhost:8000/docs
+Ishga tushirish:  ai-content-studio            (yoki: python -m ai_content_studio)
+Ishlab chiqish:   uvicorn ai_content_studio.main:app --reload --port 8000
+API hujjatlari:   http://127.0.0.1:8000/docs
 """
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from . import storage
+from . import __version__, storage
 from .config import get_settings
-from .routers import core, create, montage, publish, setup, studio
+from .routers import core, create, montage, publish, setup, studio, web
 
 settings = get_settings()
 
-app = FastAPI(title="AI Content Studio", version="0.2.0",
+app = FastAPI(title="AI Content Studio", version=__version__,
               description="Rasm, video, montaj va YouTube/Instagram'ga yuklash uchun API")
 
 app.add_middleware(
@@ -45,11 +46,7 @@ app.include_router(publish.router)
 app.include_router(setup.router)
 app.include_router(studio.router)
 app.mount("/media", StaticFiles(directory=storage.media_dir()), name="media")
-
-
-@app.get("/")
-def root():
-    return {"name": "AI Content Studio API", "docs": "/docs"}
+web.mount(app)  # eng oxirida: "/" dagi veb-ilova (paket ichidagi tayyor fayllar)
 
 
 __all__ = ["app", "HTTPException"]

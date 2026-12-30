@@ -1,16 +1,16 @@
-import subprocess
 import time
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.services.montage import ffmpeg_available
+from ai_content_studio.services import ffmpeg_utils
+from ai_content_studio.services.montage import ffmpeg_available
 
 
 @pytest.fixture(scope="module")
 def client():
-    from app.main import app
+    from ai_content_studio.main import app
     return TestClient(app)
 
 
@@ -36,7 +36,7 @@ def test_enhance_demo_without_key(client):
 
 def _make(tmp: Path, name: str, args: list[str]) -> Path:
     out = tmp / name
-    subprocess.run(["ffmpeg", "-y", *args, str(out)], check=True, capture_output=True)
+    ffmpeg_utils.run([*args, str(out)])
     return out
 
 

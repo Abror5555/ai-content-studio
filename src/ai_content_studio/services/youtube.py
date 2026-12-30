@@ -36,7 +36,7 @@ def _client_config() -> dict:
             "client_secret": s.youtube_client_secret,
             "auth_uri": "https://accounts.google.com/o/oauth2/auth",
             "token_uri": "https://oauth2.googleapis.com/token",
-            "redirect_uris": [s.youtube_redirect_uri],
+            "redirect_uris": [s.youtube_redirect],
         }
     }
 
@@ -45,7 +45,7 @@ def _flow(state: str | None = None):
     from google_auth_oauthlib.flow import Flow
 
     flow = Flow.from_client_config(_client_config(), scopes=SCOPES, state=state)
-    flow.redirect_uri = get_settings().youtube_redirect_uri
+    flow.redirect_uri = get_settings().youtube_redirect
     return flow
 
 

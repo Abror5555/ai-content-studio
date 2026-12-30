@@ -8,13 +8,14 @@
 """
 from __future__ import annotations
 
-import json
 import shutil
-import subprocess
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
+
+from . import ffmpeg_utils
+from .ffmpeg_utils import has_audio, probe_duration  # noqa: F401 — boshqa modullar shu yerdan oladi
 
 FORMATS = {"short": (1080, 1920), "long": (1920, 1080), "square": (1080, 1080)}
 FPS = 30
@@ -44,29 +45,12 @@ class MontageSpec:
 
 
 def ffmpeg_available() -> bool:
-    return bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
+    return ffmpeg_utils.available()
 
 
-def _run(cmd: list[str]) -> None:
-    proc = subprocess.run(cmd, capture_output=True, text=True)
-    if proc.returncode != 0:
-        raise RuntimeError(f"ffmpeg xatosi: {proc.stderr[-1500:]}")
-
-
-def probe_duration(path: Path) -> float:
-    out = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(path)],
-        capture_output=True, text=True, check=True,
-    ).stdout
-    return float(json.loads(out)["format"]["duration"])
-
-
-def has_audio(path: Path) -> bool:
-    out = subprocess.run(
-        ["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "json", str(path)],
-        capture_output=True, text=True, check=True,
-    ).stdout
-    return bool(json.loads(out).get("streams"))
+def _run(args: list[str]) -> None:
+    """ffmpeg argumentlari (dastur nomisiz). Xatoda FFmpegError (RuntimeError)."""
+    ffmpeg_utils.run(args)
 
 
 def _normalize(clip: ClipSpec, out: Path, size: tuple[int, int]) -> float:
@@ -85,7 +69,7 @@ def _normalize(clip: ClipSpec, out: Path, size: tuple[int, int]) -> float:
             f"zoompan=z='min(zoom+0.0008,1.12)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={w}x{h}:fps={FPS},"
             "setsar=1,format=yuv420p"
         )
-        cmd = ["ffmpeg", "-y", "-loop", "1", "-i", str(clip.path)]
+        cmd = ["-loop", "1", "-i", str(clip.path)]
         video_map = "0:v:0"
         src_audio = None
     else:
@@ -98,7 +82,7 @@ def _normalize(clip: ClipSpec, out: Path, size: tuple[int, int]) -> float:
             + "format=yuv420p"
         )
         dur = dur or src_len
-        cmd = ["ffmpeg", "-y", "-i", str(clip.path)]
+        cmd = ["-i", str(clip.path)]
         video_map = "0:v:0"
         src_audio = "0:a:0" if has_audio(clip.path) else None
 
@@ -181,7 +165,7 @@ def srt_from_captions(durations: list[float], captions: list[str]) -> str:
 
 def render(spec: MontageSpec, out_path: Path, on_progress: Callable[[float, str], None] | None = None) -> dict:
     if not ffmpeg_available():
-        raise RuntimeError("ffmpeg topilmadi. ffmpeg'ni o'rnating va PATH'ga qo'shing.")
+        raise RuntimeError("FFmpeg topilmadi. `pip install imageio-ffmpeg` buyrug'ini bajaring.")
     if not spec.clips:
         raise ValueError("Montaj uchun kamida bitta klip kerak")
     size = FORMATS.get(spec.fmt, FORMATS["long"])
@@ -199,7 +183,7 @@ def render(spec: MontageSpec, out_path: Path, on_progress: Callable[[float, str]
         progress(0.75, "Klip birlashtirilmoqda")
         filt, total = build_filter(durations, [c.transition for c in spec.clips])
         joined = tmp / "joined.mp4"
-        cmd = ["ffmpeg", "-y"]
+        cmd: list[str] = []
         for p in normalized:
             cmd += ["-i", str(p)]
         cmd += ["-filter_complex", filt, "-map", "[vout]", "-map", "[aout]",
@@ -220,7 +204,7 @@ def render(spec: MontageSpec, out_path: Path, on_progress: Callable[[float, str]
             else:
                 af = (f"[1:a]volume={spec.audio_volume},apad,atrim=0:{total:.3f}[bg];"
                       "[0:a][bg]amix=inputs=2:duration=first:dropout_transition=0[aout]")
-            _run(["ffmpeg", "-y", "-i", str(current), "-i", str(spec.audio_path),
+            _run(["-i", str(current), "-i", str(spec.audio_path),
                   "-filter_complex", af, "-map", "0:v", "-map", "[aout]",
                   "-c:v", "copy", "-c:a", "aac", "-movflags", "+faststart", str(mixed)])
             current = mixed
@@ -230,7 +214,7 @@ def render(spec: MontageSpec, out_path: Path, on_progress: Callable[[float, str]
             burned = tmp / "burned.mp4"
             fontsize = 14 if spec.fmt == "long" else 11
             style = f"FontSize={fontsize},Outline=2,MarginV=40"
-            _run(["ffmpeg", "-y", "-i", str(current), "-vf",
+            _run(["-i", str(current), "-vf",
                   f"subtitles={_escape_filter_path(srt_path)}:force_style='{style}'",
                   "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "copy",
                   "-movflags", "+faststart", str(burned)])

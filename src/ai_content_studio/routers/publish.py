@@ -69,9 +69,9 @@ def ig_publish(req: InstagramPublishRequest):
         raise HTTPException(400, "Rasm yoki video topilmadi")
     if item["kind"] == "image" and not item["filename"].endswith((".jpg", ".jpeg")):
         # Instagram faqat JPEG rasm qabul qiladi
-        from ..services.montage import _run
+        from ..services import ffmpeg_utils
         asset_id, jpg = storage.new_path("jpg")
-        _run(["ffmpeg", "-y", "-i", str(storage.path_of(req.asset_id)), "-q:v", "2", str(jpg)])
+        ffmpeg_utils.run(["-i", str(storage.path_of(req.asset_id)), "-q:v", "2", str(jpg)])
         item = storage.register(asset_id, jpg, source="convert", prompt=item["prompt"])
 
     def run(ctx: jobs.JobContext) -> dict:

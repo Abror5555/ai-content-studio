@@ -15,10 +15,20 @@
 ## Ruxsatsiz qilinmaydi
 - Repo'ni ochiq qilish, `main` ga qo'shish, PyPI'ga chiqarish, pullik API so'rovi, git tarixini qayta yozish.
 
-## Hozirgi tuzilma (v0.2, 1-bosqichda o'zgaradi)
-- `backend/app` — FastAPI; `backend/tests` — pytest (`cd backend && pytest`).
-- `web/` — Next.js (statik eksport), `web/android` — Capacitor.
+## Tuzilma (v0.3)
+- `src/ai_content_studio/` — Python paketi (FastAPI). Buyruq: `ai-content-studio` (`cli.py`).
+- `paths.py` — ma'lumotlar papkasi (platformdirs; `ACS_DATA_DIR` bilan o'zgartiriladi). Ishga tushirilgan papkaga yozilmaydi.
+- `services/ffmpeg_utils.py` — FFmpeg'ga yagona kirish (imageio-ffmpeg, ffprobe'siz). Boshqa joyda `subprocess`/"ffmpeg" yozilmaydi (testi bor).
+- `routers/web.py` — paket ichidagi `web/` (Next.js `web/out` nusxasi) ni beradi; ishlab chiqishda `ACS_WEB_DIR`.
+- `tests/` — pytest (`pytest` repo ildizidan). `web/` — Next.js manba, `web/android` — Capacitor.
 
 ## Testlar
-- Kalitsiz va pulsiz ishlaydi; tashqi API'lar mock qilinadi.
-- Lokal: `/home/claude/.venv-acs/bin/python -m pytest` (sessiya muhiti).
+- Kalitsiz va pulsiz ishlaydi; tashqi API'lar mock qilinadi; FFmpeg imageio-ffmpeg'dan olinadi.
+- Lokal (sessiya): `/home/claude/.venv-acs/bin/python -m pytest -q`.
+- Veb: `cd web && npx tsc --noEmit && npx next build` → `web/out`.
+
+## Foydalanuvchi kompyuteri bilan sinxron
+- Loyiha: `C:\my_project\mantajor\ai-content-studio`. U yerdagi `.git` ga masofadan yozib bo'lmaydi.
+- Har bosqich oxirida: o'zgargan fayllar to'g'ridan-to'g'ri yoziladi + `.sync\v0.3.bundle` va `.sync\git-sync.bat`.
+  Foydalanuvchi bat'ni ishga tushiradi: u `v0.3` branch'ini bundle'dan oladi va index'ni tekislaydi (ishchi fayllarga tegmaydi).
+- `backend\.env`, `backend\storage`, `.venv`, `node_modules` ga tegilmaydi.

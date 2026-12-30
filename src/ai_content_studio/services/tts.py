@@ -6,14 +6,13 @@ rejimda matn uzunligiga mos jim audio qaytariladi.
 from __future__ import annotations
 
 import base64
-import subprocess
 import tempfile
 from pathlib import Path
 
 import httpx
 
 from ..config import get_settings
-from . import demo
+from . import demo, ffmpeg_utils
 
 VOICES = {
     "openai": ["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse"],
@@ -39,10 +38,8 @@ def _pcm_to_mp3(pcm: bytes, rate: int = 24000) -> bytes:
     with tempfile.TemporaryDirectory() as tmp:
         src, out = Path(tmp) / "a.pcm", Path(tmp) / "a.mp3"
         src.write_bytes(pcm)
-        proc = subprocess.run(["ffmpeg", "-y", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", str(src),
-                               "-c:a", "libmp3lame", "-b:a", "128k", str(out)], capture_output=True, text=True)
-        if proc.returncode != 0:
-            raise RuntimeError(f"ffmpeg xatosi: {proc.stderr[-400:]}")
+        ffmpeg_utils.run(["-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", str(src),
+                          "-c:a", "libmp3lame", "-b:a", "128k", str(out)])
         return out.read_bytes()
 
 

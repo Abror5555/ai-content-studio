@@ -3,12 +3,12 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from app.services.montage import ffmpeg_available
+from ai_content_studio.services.montage import ffmpeg_available
 
 
 @pytest.fixture(scope="module")
 def client():
-    from app.main import app
+    from ai_content_studio.main import app
     return TestClient(app)
 
 
@@ -45,7 +45,7 @@ def test_video_providers_catalog(client):
 
 
 def test_seedance_request_body():
-    from app.services import seedance
+    from ai_content_studio.services import seedance
     body = seedance.build_request("a fox", variant="flash", aspect_ratio="9:16", duration=50, resolution="1080p")
     assert body["model"] == "dreamina-seedance-2-5-flash-261115"
     assert body["duration"] == 30 and body["resolution"] == "720p" and body["ratio"] == "9:16"
