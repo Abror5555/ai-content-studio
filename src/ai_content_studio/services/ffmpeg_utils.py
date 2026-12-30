@@ -121,3 +121,23 @@ def probe_duration_bytes(data: bytes, ext: str) -> float:
         p = Path(tmp) / f"m.{ext}"
         p.write_bytes(data)
         return probe_duration(p)
+
+
+_FRAME = re.compile(r"frame=\s*(\d+)")
+
+
+def count_frames(path: str | os.PathLike) -> int:
+    """Video kadrlar soni (fayl to'liq dekod qilinadi; testlar va tekshiruv uchun)."""
+    err = run(["-i", path, "-map", "0:v:0", "-f", "null", "-"], loglevel="info").stderr
+    frames = _FRAME.findall(err)
+    return int(frames[-1]) if frames else 0
+
+
+@lru_cache(maxsize=None)
+def has_filter(name: str) -> bool:
+    """Ushbu ffmpeg yig'masida filtr bormi (masalan `subtitles` libass talab qiladi)."""
+    try:
+        out = run(["-filters"], loglevel="error").stdout
+    except (FFmpegError, OSError):
+        return False
+    return re.search(rf"^\s*\S+\s+{re.escape(name)}\s", out, re.M) is not None

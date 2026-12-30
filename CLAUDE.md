@@ -27,6 +27,9 @@
 - `costs.py` — `usage_cost(entry)` reestr narxlari bo'yicha.
 - `services/usage.py` — provayderlar sarfni yozadi (`usage.record`), vazifa `usage.collect()` bilan yig'adi.
 - Video: `services/omni.py` (Gemini Omni, Interactions), `services/seedance.py`; `video_providers` ("veo" → "omni" alias).
+- `services/montage.py` — `plan_timeline` (kadrlar, FPS 30, 1600 namuna/kadr) → har klip/o'tish alohida ffmpeg →
+  concat `-c copy` + WAV ulash. Kesh: `<data>/cache/montage/<kalit>/` (`.done` belgilari). ffmpeg `cwd` = ish papkasi,
+  filtrlarda faqat nisbiy yo'l. Shriftlar `fonts/` (OFL), arab/CJK `<font face>` bilan. O'lchov: `scripts/bench_montage.py`.
 - `security.py` — Host/Origin/token middleware, `can_edit_secrets` (IP emas: token yoki to'liq lokal so'rov).
   Testlarda `client` fixture (conftest) Host/mijoz/server = 127.0.0.1 bilan ishlaydi.
 - `routers/web.py` — paket ichidagi `web/` (Next.js `web/out` nusxasi) ni beradi; ishlab chiqishda `ACS_WEB_DIR`.

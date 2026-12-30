@@ -7,7 +7,7 @@
 | 2. Xavfsizlik (B) | ✅ bajarildi | 67/67 (38 tasi xavfsizlik) | XSS, Host, Origin, tarmoqda token majburiy, kalit tahriri, 600 huquq |
 | 3. Modellar (A) | ✅ bajarildi | 91/91 (24 tasi modellar) | `models.py` reestri, Sozlamalar API, yangi API'lar (Interactions), yopilgan model xabari |
 | 4. SQLite (D) | ✅ bajarildi | 99/99 (8 tasi davom ettirish) | `studio.db`: jobs, steps, assets, cost_ledger; avtomatik davom ettirish |
-| 5. Montaj (C) | — | — | |
+| 5. Montaj (C) | ✅ bajarildi | 113/113 (14 tasi montaj) | Vaqt chizig'i, bo'lakli yig'ish (xotira o'zgarmas), subtitr siljishi tuzatildi, diktor o'tishda yutilmaydi, 3 yozuv tizimi shrifti |
 | 6. Yangi imkoniyatlar | — | — | |
 | 7. Veb | — | — | |
 | 8. PyPI va CI | — | — | |
@@ -61,10 +61,39 @@
 - `assets.json` → `assets` jadvali (bir martalik, `assets.json.migrated` qoladi). Loyihalar JSON'da qoldi.
 - Cheklov: sinxron so'rovlar (Omni, rasm, ovoz) aynan o'chish paytida bo'lsa, o'sha bitta qadam qayta yuboriladi.
 
+## 5-bosqich tafsilotlari (2026-12-31)
+
+O'lchovlar (konteyner: 2 CPU, 15 GB RAM; imageio-ffmpeg 9.0.2; sintetik 8 s lik 1080p klip, hammasi fade):
+
+| Usul | Klip | Film | Vaqt | Eng katta xotira (bitta ffmpeg) |
+|---|---|---|---|---|
+| v0.2: bitta `filter_complex` | 10 | 75,5 s | 41,3 s | 2 281 MB |
+| v0.2: bitta `filter_complex` | 40 | 300,5 s | 172,3 s | 8 329 MB |
+| v0.2: bitta `filter_complex` | 150 | — | ishga tushirilmadi | ~31 GB bo'lishi kerak (chiziqli: ~208 MB/klip) — 15 GB ga sig'maydi |
+| v0.3: bo'lakli, subtitr yozilgan | 10 | 75,5 s | 46,2 s | 727 MB |
+| v0.3: bo'lakli, subtitr yozilgan | 150 | 1125,5 s (18 daq 45,5 s) | 686,3 s (11,4 daq) | 727 MB |
+
+- 150 klipli filmda: kadrlar soni 33 765 (kutilgani 150·240 − 149·15 = 33 765), oxirgi subtitr 00:18:45,500 da
+  tugaydi = film oxiri. Kesh papkasi eng ko'pi 2,0 GB, natija fayli 870 MB. Takrorlash: `scripts/bench_montage.py`.
+- 20×8 s + 19 fade: film 150,5 s (4 515 kadr), audio 150,5 s, oxirgi subtitr 150,5 s da tugaydi (v0.2 da 160 s).
+- Diktor ovozi kirish o'tishidan keyin boshlanadi: testda 2-klip 1,5 s da boshlanadi, ovoz aniq 2,000 s da (±2 ms).
+  Ovoz sig'masa klip uzaytiriladi (`extended_clips`).
+- Montaj uzilsa: tayyor bo'laklar qayta kodlanmaydi (testda 4 klip + 2 o'tish qayta ishlatildi), muvaffaqiyatdan
+  keyin kesh o'chiriladi, 3 kundan eski kesh papkalari tozalanadi.
+- Shriftlar paket ichida: Noto Sans Medium (lotin, o'zbek ʻ, kirill), Noto Sans Arabic Medium, Noto Sans SC Medium
+  (xitoy/yapon kana), OFL. Tizim shriftlarisiz (bo'sh fontconfig) libass jurnalida "Glyph not found" yo'q; teglarsiz
+  nazorat sinovida arab va xitoy matni kvadratchalar bo'lib chiqdi (1 692 ogohlantirish) — test ma'noli.
+  Kadrlar ko'z bilan tekshirildi (16:9 va 9:16): arab matni ulangan, o'ngdan chapga; arab shrifti 1,3 baravar kattaroq.
+- Windows uchun imageio-ffmpeg 0.8.2 binari konfiguratsiyasida `--enable-libass --enable-fontconfig --enable-libfreetype
+  --enable-libharfbuzz --enable-libfribidi --enable-libx264` bor (exe ichidan o'qildi; ishga tushirib ko'rilmadi).
+- Musiqa endi film oxirigacha takrorlanadi (oldin tugagach jim edi) va oxirida 2 s so'nadi; `amix normalize=0`
+  (oldin diktor ovozi ham 2 baravar pasayardi).
+- Koreys (hangul) va devanagari uchun shrift yo'q — ular tizim shriftiga qoladi.
+
 ## Sinalmagan narsalar
 
 - Haqiqiy kalitlar bilan hech bir provayder hali sinalmagan (so'rov formatlari hujjat va mock bo'yicha).
 - Gemini Omni uzun so'rovni `background` rejimda yuborish (qayta yoqilganda davom ettirish uchun) hujjatda aniq emas; hozir sinxron.
-- imageio-ffmpeg'ning Windows binari hali tekshirilmagan.
+- imageio-ffmpeg'ning Windows binari faqat konfiguratsiya satri bo'yicha tekshirilgan, Windows'da montaj hali ishga tushirilmagan.
 - `ai-content-studio` buyrug'i Windows'da hali ishga tushirib ko'rilmagan.
 - Brauzerni avtomatik ochish (`webbrowser.open`) konteynerda sinab bo'lmaydi.

@@ -154,7 +154,7 @@ jobs(id, kind, title, status, progress, message, params_json, result_json, error
      status: queued | running | waiting_approval | interrupted | done | error | cancelled
 steps(id, job_id, key UNIQUE(job_id,key), kind, status, provider, model,
       external_id, attempt, output_json, cost_usd, error, started_at, finished_at)
-      key misol: "scene:3a9f:video", "scene:3a9f:voice", "montage:chunk:04"
+      key misol: "scene:3a9f:video", "scene:3a9f:voice", "montage" (montaj ichki bo'laklari o'z keshida, §8)
       status: pending | submitted | done | error
 assets(id, filename, kind, source, prompt, size, meta_json, created_at)   -- assets.json o'rniga
 cost_ledger(id, job_id, step_id, provider, model, unit, quantity, usd, created_at)
@@ -186,21 +186,23 @@ v0.2 da: vazifalar faqat xotirada (`jobs._jobs`), qayta yoqilganda yo'qoladi; `a
 ## 8. Montaj quvuri (C bandi)
 
 ```
-klip → _normalize (o'lcham, FPS 30, audio 48k stereo) ─┐
-                                                       ├─ timeline: har klip boshlanish vaqti (o'tishlar ayirilgan)
-o'tishlar (xfade d=0.5) ───────────────────────────────┘
-        │
-        ├─ video: kichik bo'laklar (klip "tanasi" + o'tish bo'lagi), concat demuxer `-c copy`
-        ├─ audio: diktor ovozi timeline bo'yicha joylanadi (o'tishda yutilmaydi), PCM, keyin bitta AAC
-        ├─ musiqa: amix (v0.2 dagi kabi)
-        └─ subtitr: SRT vaqtlari aynan shu timeline'dan → libass (shrift papkasi paket ichida)
+reja (plan_timeline): N_i kadr, d_i o'tish, S_i = S_{i-1} + N_{i-1} - d_i, ovoz sig'masa N_i uzaytiriladi
+   │
+   ├─ har klip (bitta ffmpeg): normallash → bosh (d_i) | tana | dum (d_{i+1}) — video .mp4 + PCM .wav
+   │     tana: yakuniy sifat (crf 20) + subtitr shu yerda yoziladi (setpts=+S_i → libass → qaytariladi)
+   │     bosh/dum: oraliq (crf 12), o'tishdan keyin o'chiriladi
+   ├─ har o'tish (bitta ffmpeg): xfade(dum_{i-1}, bosh_i) + afade/amix, subtitr bilan
+   ├─ video: concat demuxer, `-c copy` (tana_0, o'tish_1, tana_1, …)
+   ├─ audio: WAV lar Python'da namunama-namuna ulanadi (1600 namuna = 1 kadr) → musiqa (takror, oxirida so'nadi) → AAC bir marta
+   └─ subtitr: SRT shu rejadan; yonidagi .srt teglarsiz, videoga yoziladigani `<font face>` bilan
 ```
 
-- **Subtitr siljishi:** v0.2 da SRT `sum(durations)` bo'yicha (160 s), film esa `sum - o'tishlar` (150,5 s). v0.3 da SRT va film bitta `timeline` dan quriladi; test: 20×8 s, 19 ta fade → oxirgi subtitr ≤ film oxiri.
-- **Qo'shimcha topilma:** `acrossfade` keyingi sahna ovozining birinchi 0,5 s ni pasaytiradi (birinchi bo'g'in yutiladi). Diktor ovozi o'tishdan keyin boshlanadigan qilib joylanadi.
-- **Katta film:** avval o'lchanadi (20 daqiqa ≈ 150 sahna: xotira, vaqt). v0.2 dagi bitta `filter_complex` 150 ta kirish bilan ishlaydi yoki yo'qligi raqam bilan PROGRESS.md ga yoziladi; kerak bo'lsa yuqoridagi bo'laklab yig'ishga o'tiladi. Bo'laklar keshlanadi, montaj ham uzilgan joyidan davom etadi.
-- **Harflar:** paket ichida Noto Sans (lotin, kirill, o' g'), Noto Sans Arabic, Noto Sans SC (xitoy). `subtitles=...:fontsdir=...` + til bo'yicha `FontName`. Xitoy/yapon matni so'z bo'yicha emas, belgi bo'yicha bo'linadi. Test: ffmpeg/libass jurnalida "glyph not found" yo'qligi va kadrni ko'z bilan tekshirish.
-- **ffprobe yo'q:** `ffmpeg_utils.media_info(path)` — `ffmpeg -hide_banner -i path` chiqishidan `Duration:` va `Stream ... Audio:` o'qiladi (uzdublyaj/ffmpeg_utils.py namunasi bo'yicha); aniqlik uchun zaxira: `-f null -` bilan oxirgi `time=`.
+- **Subtitr siljishi:** v0.2 da SRT `sum(durations)` bo'yicha (160 s), film esa `sum - o'tishlar` (150,5 s). Endi ikkisi bitta rejadan. Subtitr klip to'liq ko'rinadigan oraliqda (o'tishlarda yo'q), diktor bo'lsa ovoz davomida.
+- **Diktor:** `acrossfade` keyingi sahna ovozining birinchi 0,5 s ni pasaytirar edi. Endi diktor ovozi `adelay` bilan d_i ga kechiktiriladi; sig'maslik uchun klip N_i >= d_i + ovoz + d_{i+1} gacha uzaytiriladi.
+- **Katta film:** o'lchandi (PROGRESS.md, 5-bosqich): bitta `filter_complex` 40 klipda 8,3 GB, 150 klipga sig'maydi; bo'lakli usul 150 klipda 727 MB, 11,4 daqiqa (2 CPU).
+- **Kesh va davom ettirish:** bo'laklar `<data>/cache/montage/<spec kaliti>/` da, buyruq natijalari `.part` nomida yoziladi va muvaffaqiyatdan keyin ko'chiriladi, `<nom>.done` belgisi bilan. Montaj qadami (`jobs` dagi "montage") qayta ishga tushsa, tayyor bo'laklar qayta kodlanmaydi. Bir xil montaj parallel bosilsa — qulf bilan navbat.
+- **Harflar:** `src/ai_content_studio/fonts/` (OFL) → `<data>/cache/fonts/` ga bir marta ko'chiriladi. ffmpeg ish papkasida (`cwd`) nisbiy yo'llar bilan chaqiriladi (`subtitles=filename=subs.srt:fontsdir=../../fonts`) — Windows yo'llaridagi `:` `\` `'` ni filtr ichida qochirish kerak emas. Arab va CJK bo'laklari `<font face>` bilan aniq shriftga o'raladi (libass fallback'iga suyanilmaydi). CJK matni belgi bo'yicha bo'linadi.
+- **ffprobe yo'q:** `ffmpeg_utils.media_info(path)` — `ffmpeg -hide_banner -i path` chiqishidan `Duration:` va `Stream ... Audio:` o'qiladi; `count_frames` (to'liq dekod) testlar uchun; `has_filter("subtitles")` — libass bo'lmasa subtitr videoga yozilmaydi, ogohlantirish qaytadi.
 
 ## 9. Yangi imkoniyatlar
 
