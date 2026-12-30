@@ -1,0 +1,212 @@
+# AI Content Studio v0.3 — arxitektura
+
+> Holat: **loyiha (tasdiq kutilmoqda)**. Bu hujjat v0.3 ning maqsadli tuzilishini tasvirlaydi.
+> v0.2 dan farqlar har bo'limda "v0.2 da" deb belgilangan.
+> Oxirgi yangilanish: 2026-12-31.
+
+## 1. Umumiy ko'rinish
+
+```
+ Foydalanuvchi kompyuteri (Windows / Linux / macOS)
+ ┌──────────────────────────────────────────────────────────────────────┐
+ │  $ ai-content-studio            (pip install ai-content-studio)      │
+ │      │                                                               │
+ │      ▼  cli.py: ma'lumotlar papkasi, port, xavfsizlik tekshiruvi,     │
+ │         uvicorn (127.0.0.1:8000), brauzerni ochish                   │
+ │  ┌────────────────────────────────────────────────────────────────┐  │
+ │  │ FastAPI (bitta jarayon)                                        │  │
+ │  │  /            → paket ichidagi tayyor veb (web/out nusxasi)    │  │
+ │  │  /api/*       → routers (studio, create, montage, publish, …)  │  │
+ │  │  /media/*     → foydalanuvchi fayllari                         │  │
+ │  │  middleware: Host → Origin → Token → (kalit tahriri huquqi)    │  │
+ │  │                                                                │  │
+ │  │  engine/  vazifa + qadam dvigateli (SQLite, davom ettirish)    │  │
+ │  │  providers/ Claude, OpenAI, Gemini, Seedance (model reestri)   │  │
+ │  │  media/   FFmpeg (imageio-ffmpeg), montaj, subtitr, shriftlar  │  │
+ │  └────────────────────────────────────────────────────────────────┘  │
+ │  Ma'lumotlar papkasi (platformdirs):                                 │
+ │   %LOCALAPPDATA%\ai-content-studio\  studio.db, secrets.json,        │
+ │   settings.json, assets\, projects\, youtube_token.json              │
+ └──────────────────────────────────────────────────────────────────────┘
+        ▲ HTTP (tarmoqda faqat APP_ACCESS_TOKEN bilan)
+ ┌──────┴───────────┐
+ │ Android (APK)    │  Capacitor, o'sha veb-kod; backend manzili va token
+ └──────────────────┘  Sozlamalarda kiritiladi
+```
+
+Asosiy tamoyillar:
+
+1. **Bitta buyruq, bitta jarayon.** Node.js faqat ishlab chiquvchiga kerak (veb yig'ish). Foydalanuvchi paketida tayyor statik fayllar bor, FastAPI ularni o'zi beradi.
+2. **Kalitlar faqat backendda.** Brauzerga hech qachon qaytmaydi (v0.2 dagi qoida saqlanadi).
+3. **Pullik qadam bir marta to'lanadi.** Har pullik amal SQLite'da qadam sifatida yoziladi; tayyor qadam qayta bajarilmaydi, tashqi xizmatga yuborilgan vazifa (Seedance task id, Gemini interaction id) saqlanadi va qayta yoqilganda o'shandan davom etadi.
+4. **Model nomlari bitta joyda.** `models.py` reestri + Sozlamalardagi o'zgartirish. Koddagi boshqa joylarda model nomi yozilmaydi.
+5. **Demo rejim hamma joyda ishlaydi**, kalitsiz va pulsiz.
+
+## 2. Papkalar (maqsad)
+
+```
+ai-content-studio/
+├── pyproject.toml                 hatchling; paket: ai-content-studio, buyruq: ai-content-studio
+├── src/ai_content_studio/
+│   ├── __init__.py, __main__.py   versiya, `python -m ai_content_studio`
+│   ├── cli.py                     argumentlar, port, brauzer, xavfsizlik tekshiruvi
+│   ├── paths.py                   ma'lumotlar papkasi (platformdirs), v0.2 dan import
+│   ├── config.py                  .env + secrets.json + settings.json (v0.2 dagi mantiq)
+│   ├── models.py                  MODEL REESTRI: rol → model, holat, yopilish sanasi, narx
+│   ├── security.py                Host/Origin/Token middleware, kalit tahriri huquqi, private fayl yozish
+│   ├── db.py                      SQLite (WAL), sxema, migratsiyalar
+│   ├── engine/                    jobs.py (vazifa), steps.py (qadam, davom ettirish), costs.py (narx)
+│   ├── storage.py, projects.py    fayllar va loyihalar (indeks SQLite'da)
+│   ├── routers/                   core, setup, settings, studio, create, montage, publish, web (statik)
+│   ├── services/
+│   │   ├── llm.py                 Claude / OpenAI / Gemini matn
+│   │   ├── images.py              Gemini / OpenAI rasm (+ qahramon namunalari)
+│   │   ├── tts.py                 Gemini TTS (asosiy), OpenAI TTS (yopilguncha)
+│   │   ├── video_providers.py     Gemini Omni, Seedance (rasmdan video)
+│   │   ├── ffmpeg_utils.py        imageio-ffmpeg yo'li, davomiylik/audio aniqlash (ffprobe'siz)
+│   │   ├── montage.py             normallash, o'tishlar, bo'laklab yig'ish, subtitr
+│   │   ├── script.py, demo.py, youtube.py, instagram.py
+│   ├── fonts/                     Noto shriftlari (lotin, kirill, arab, xitoy) + litsenziya
+│   └── web/                       veb tayyor fayllari (CI'da web/out dan nusxalanadi, git'da yo'q)
+├── tests/                         pytest (A–D har biri uchun alohida fayl)
+├── web/                           Next.js manba kodi + android/ (Capacitor)
+├── .github/workflows/             tests.yml, publish.yml (PyPI), android.yml (imzolangan APK)
+└── docs/                          ARCHITECTURE, PLAN, PROGRESS, video/
+```
+
+v0.2 da: `backend/app/...`, ma'lumotlar `./storage` (ishga tushirilgan papkada), web alohida `npm run dev` bilan.
+
+## 3. Ishga tushirish (cli.py)
+
+```
+ai-content-studio [--host 127.0.0.1] [--port 8000] [--data-dir PATH] [--no-browser]
+                  [--import-v02 PATH_TO_OLD_STORAGE]
+```
+
+1. Ma'lumotlar papkasini aniqlaydi: `--data-dir` → `ACS_DATA_DIR` → `platformdirs.user_data_dir("ai-content-studio")`.
+2. Agar `--host` loopback emas (`127.0.0.1`, `::1`, `localhost` dan boshqa) va `APP_ACCESS_TOKEN` bo'sh bo'lsa — **ishga tushmaydi**, tushunarli xabar chiqaradi.
+3. Port band bo'lsa: xabar va keyingi bo'sh portni taklif qiladi (YouTube redirect URI portga bog'liqligi aytiladi).
+4. `uvicorn.run(app, host, port, proxy_headers=False)` — uvicorn'ning `X-Forwarded-For` ni avtomatik ishonishi o'chiriladi.
+5. Server tayyor bo'lgach `webbrowser.open("http://127.0.0.1:PORT/")`.
+
+## 4. Xavfsizlik modeli (B bandi)
+
+Middleware tartibi (har so'rovda):
+
+| # | Tekshiruv | Qoida |
+|---|---|---|
+| 1 | **Host** | Ruxsat: `127.0.0.1`, `localhost`, `[::1]` (+port) va `ALLOWED_HOSTS` (masalan LAN IP yoki tunnel domeni). Boshqa Host → 400. DNS rebinding'ni yopadi. |
+| 2 | **Bind manzil** | So'rov kelgan server soketi (`scope["server"]`) loopback emas va token yo'q → 503 (CLI'ni chetlab `uvicorn --host 0.0.0.0` qilinganda ham). `ALLOWED_HOSTS` ga loopback'dan boshqa manzil yozilsa ham token majburiy. |
+| 3 | **Origin** | POST/PUT/PATCH/DELETE: `Origin` bo'lsa, u o'z manzilimiz, `CORS_ORIGINS` yoki Capacitor manzili bo'lishi shart, aks holda 403. `Origin` yo'q, lekin `Sec-Fetch-Site: cross-site` → 403. Brauzer bo'lmagan mijozlar (curl, testlar) Origin'siz ishlaydi. |
+| 4 | **Token** | `APP_ACCESS_TOKEN` o'rnatilgan bo'lsa, `/api/*` uchun `x-app-token` majburiy (v0.2 dagi kabi). Taqqoslash `hmac.compare_digest`. |
+| 5 | **Kalit tahriri** | `POST /api/setup/keys`, `PUT /api/settings/models`: token bo'lsa — token yetarli. Token yo'q bo'lsa — faqat: mijoz IP loopback **va** server soketi loopback **va** Host loopback **va** proksi sarlavhalari yo'q (`X-Forwarded-For`, `Forwarded`, `X-Real-IP`, `CF-Connecting-IP`, `True-Client-IP`, `X-Forwarded-Host`). Tunnel ortidagi so'rov "lokal" bo'lib ko'rinmaydi. |
+
+Boshqa o'zgarishlar:
+
+- `/api/youtube/callback`: `error` va xato matni `html.escape` qilinadi, sahifaga `Content-Security-Policy: default-src 'none'; script-src 'sha256-…'` qo'yiladi.
+- `security.write_private(path, text)`: vaqtinchalik fayl → `chmod 600` → `replace`. `secrets.json` va `youtube_token.json` (va token yangilanganda ham) shu orqali yoziladi. Windows'da `chmod` faqat "read-only" bitini boshqaradi, himoyani foydalanuvchi papkasi (`%LOCALAPPDATA%`) beradi — README'da ochiq yoziladi.
+- `/media/*` token talab qilmaydi (Instagram fayllarni o'zi yuklab oladi, `<img>` sarlavha yubora olmaydi); fayl nomlari 48 bitli tasodifiy id. Bu cheklov SECURITY.md da yoziladi.
+
+## 5. Model reestri (A bandi)
+
+`models.py` — yagona manba. Har yozuv:
+
+```python
+ModelSpec(id="gemini-3.8-flash-tts", role="tts", provider="gemini", api="interactions",
+          status="active", shutdown=None, replacement=None,
+          price={"unit": "...", "usd": ..., "as_of": "2026-12-31", "source": "<url>"},
+          checked="2026-12-31")
+```
+
+- Rollar: `text.claude`, `text.openai`, `text.gemini`, `image.gemini`, `image.openai`, `tts.gemini`, `tts.openai`, `video.omni`, `video.seedance`, `video.seedance_flash`.
+- Ustunlik: Sozlamalar (`settings.json`, UI "Modellar" bo'limi) → `.env` → reestrdagi standart.
+- Chaqiruvdan oldin: sana `shutdown` dan o'tgan bo'lsa, so'rov yuborilmaydi va "Model X 2026-12-11 da yopilgan. Sozlamalar → Modellar bo'limida Y ni tanlang" xabari chiqadi.
+- Chaqiruvdan keyin: provayder 404 / `model_not_found` / "deprecated" / "not supported" qaytarsa — xuddi shunday tushunarli xabarga aylantiriladi (`ModelUnavailable` xatosi).
+
+### Rasmiy hujjatdan tekshirilgan nomzodlar (2026-12-31)
+
+| Rol | v0.2 | Holati | v0.3 taklifi | API o'zgarishi |
+|---|---|---|---|---|
+| OpenAI matn | `gpt-5` | 2026-12-11 yopilgan | `gpt-6.2-sol` (rasmiy o'rinbosar) | Chat Completions va Structured Outputs qo'llanadi; `reasoning_effort` shartini yangilash |
+| OpenAI rasm | `gpt-image-1` | 2026-10-23 yopilgan | `gpt-image-2.6-flare` (tez, standart), `gpt-image-2.6-sunburst` (aniq) | **"gpt-image-2.6" degan ID yo'q**, faqat flare/sunburst. O'lchamlar `WIDTHxHEIGHT`, 16 ga karrali |
+| OpenAI ovoz | `gpt-4o-mini-tts` | 2027-01-06 yopiladi | Asosiy ovoz Gemini; OpenAI TTS yopilguncha ogohlantirish bilan, keyin avtomatik yashiriladi | O'rinbosar `gpt-realtime-2.1-mini` `/v1/audio/speech` da ishlamaydi |
+| Gemini matn | `gemini-2.5-flash` | yopilish e'lon qilinmagan | `gemini-3.8-flash` | `generateContent` saqlanadi |
+| Gemini rasm | `gemini-2.5-flash-image` | 2027-03-15 yopiladi | `gemini-nano-banana-2.1` | qahramon namunasi rasm kirishi orqali |
+| Gemini ovoz | `gemini-2.5-flash-preview-tts` | 2026-11-17 yopilgan | `gemini-3.8-flash-tts` (yoki `-lite-tts`) | **Yangi sxema:** Interactions API, uslub `speech_metadata.style` da (matn ichidagi uslub ovoz bilan o'qiladi), javob WAV (24 kHz, mono), PCM emas. O'zbek tili bor |
+| Video (Google) | `veo-3.0-fast-generate-001` | 2026-06-30 yopilgan; Veo 3.1 preview'lar ham 2026-10-22 da yopilgan | `gemini-omni-1.1-flash` | **Butunlay boshqa API:** `POST /v1beta/interactions`, 3–10 s, davomiylik parametri yo'q, faqat 16:9 / 9:16, ovozni doim yaratadi, rasm `input` ichida (rasmdan video) |
+| Claude | `claude-opus-5-5` | ishlaydi | `claude-opus-5-6` (narxi bir xil, $4/$20 MTok) | structured output va fallback beta'si 3-bosqichda qayta tekshiriladi |
+| Seedance | 2.5 / 2.5 Flash | ro'yxatda bor | `dreamina-seedance-2-6-261215` qo'shiladi; 2.5 Flash arzon variant bo'lib qoladi; 2.6 Flash API hali yopiq | birinchi kadrda `ratio` faqat `adaptive`; rasm URL (https yoki `asset://`), base64 qabul qilinishi aniqlanadi |
+
+Manbalar: developers.openai.com/api/docs/deprecations, ai.google.dev/gemini-api/docs/deprecations, …/omni, …/speech-generation, …/models/gemini-3.8-flash-tts, platform.claude.com/docs/en/about-claude/models, docs.byteplus.com/…/seedance-2-6. Ayrim sahifalar keshlangan nusxa (2026-11 / 2026-12), shuning uchun 3-bosqich boshida har biri qayta ochiladi.
+
+## 6. Vazifa va qadam dvigateli, SQLite (D bandi)
+
+`studio.db` (SQLite, `journal_mode=WAL`, `busy_timeout`), sxema versiyasi `PRAGMA user_version`.
+
+```
+jobs(id, kind, title, status, progress, message, params_json, result_json, error,
+     cost_estimate_usd, cost_approved_usd, cost_spent_usd, created_at, updated_at)
+     status: queued | running | waiting_approval | interrupted | done | error | cancelled
+steps(id, job_id, key UNIQUE(job_id,key), kind, status, provider, model,
+      external_id, attempt, output_json, cost_usd, error, started_at, finished_at)
+      key misol: "scene:3a9f:video", "scene:3a9f:voice", "montage:chunk:04"
+      status: pending | submitted | done | error
+assets(id, filename, kind, source, prompt, size, meta_json, created_at)   -- assets.json o'rniga
+cost_ledger(id, job_id, step_id, provider, model, unit, quantity, usd, created_at)
+```
+
+Qadam bajarilishi (`steps.run(job, key, fn)`):
+
+1. Qadam `done` bo'lsa — saqlangan natija qaytadi, **pul sarflanmaydi**.
+2. Qadam `submitted` va `external_id` bor bo'lsa (Seedance task, Gemini background interaction) — yangi so'rov yuborilmaydi, eski vazifa so'raladi (poll).
+3. Aks holda: pullik chaqiruvdan **oldin** `submitted` yoziladi, tashqi id kelishi bilan saqlanadi, natija fayl sifatida saqlanib `done` bo'ladi, sahnaga biriktiriladi.
+
+Server yoqilganda: `running` vazifalar `interrupted` bo'ladi. Keyin (tasdiqlanadigan qaror, PLAN.md ga qarang) avtomatik yoki "Davom ettirish" tugmasi bilan o'sha vazifa qayta ishga tushadi va tayyor qadamlar o'tkazib yuboriladi. Loyihalar JSON'da qoladi (oson ko'rish va zaxiralash uchun), sahna ↔ fayl bog'lanishi qadam natijasidan qayta tiklanadi.
+
+v0.2 da: vazifalar faqat xotirada (`jobs._jobs`), qayta yoqilganda yo'qoladi; `assets.json` har yozishda to'liq qayta yoziladi.
+
+## 7. Narx, tasdiq va hisob (yangi)
+
+- `costs.estimate(project, request)` — reestrdagi narxlar bo'yicha har sahna/qadam uchun taxmin: matn tokenlari (taxminiy), rasm soni, ovoz belgilari, video soniyalari, rezolyutsiya. Tayyor qadamlar hisobga olinmaydi.
+- `POST /api/studio/projects/{id}/estimate` → taxmin + `estimate_id`.
+- `POST …/produce` pullik qadam bo'lsa `approved_estimate_id` siz **ishga tushmaydi** (409, taxmin bilan). UI oynada jadval ko'rsatadi: "Taxminan $X. Davom etasizmi?"
+- Ish davomida sarf `cost_ledger` ga yoziladi (javobdagi `usage` bo'lsa undan, bo'lmasa taxmindan). Tasdiqlangan summadan 20% oshsa vazifa `waiting_approval` ga o'tadi.
+- Ish oxirida: "Taxminiy sarf: $Y (provayder bo'yicha)". Bu **taxmin**; haqiqiy summa provayder kabinetida — UI shuni yozadi.
+
+## 8. Montaj quvuri (C bandi)
+
+```
+klip → _normalize (o'lcham, FPS 30, audio 48k stereo) ─┐
+                                                       ├─ timeline: har klip boshlanish vaqti (o'tishlar ayirilgan)
+o'tishlar (xfade d=0.5) ───────────────────────────────┘
+        │
+        ├─ video: kichik bo'laklar (klip "tanasi" + o'tish bo'lagi), concat demuxer `-c copy`
+        ├─ audio: diktor ovozi timeline bo'yicha joylanadi (o'tishda yutilmaydi), PCM, keyin bitta AAC
+        ├─ musiqa: amix (v0.2 dagi kabi)
+        └─ subtitr: SRT vaqtlari aynan shu timeline'dan → libass (shrift papkasi paket ichida)
+```
+
+- **Subtitr siljishi:** v0.2 da SRT `sum(durations)` bo'yicha (160 s), film esa `sum - o'tishlar` (150,5 s). v0.3 da SRT va film bitta `timeline` dan quriladi; test: 20×8 s, 19 ta fade → oxirgi subtitr ≤ film oxiri.
+- **Qo'shimcha topilma:** `acrossfade` keyingi sahna ovozining birinchi 0,5 s ni pasaytiradi (birinchi bo'g'in yutiladi). Diktor ovozi o'tishdan keyin boshlanadigan qilib joylanadi.
+- **Katta film:** avval o'lchanadi (20 daqiqa ≈ 150 sahna: xotira, vaqt). v0.2 dagi bitta `filter_complex` 150 ta kirish bilan ishlaydi yoki yo'qligi raqam bilan PROGRESS.md ga yoziladi; kerak bo'lsa yuqoridagi bo'laklab yig'ishga o'tiladi. Bo'laklar keshlanadi, montaj ham uzilgan joyidan davom etadi.
+- **Harflar:** paket ichida Noto Sans (lotin, kirill, o' g'), Noto Sans Arabic, Noto Sans SC (xitoy). `subtitles=...:fontsdir=...` + til bo'yicha `FontName`. Xitoy/yapon matni so'z bo'yicha emas, belgi bo'yicha bo'linadi. Test: ffmpeg/libass jurnalida "glyph not found" yo'qligi va kadrni ko'z bilan tekshirish.
+- **ffprobe yo'q:** `ffmpeg_utils.media_info(path)` — `ffmpeg -hide_banner -i path` chiqishidan `Duration:` va `Stream ... Audio:` o'qiladi (uzdublyaj/ffmpeg_utils.py namunasi bo'yicha); aniqlik uchun zaxira: `-f null -` bilan oxirgi `time=`.
+
+## 9. Yangi imkoniyatlar
+
+- **Qahramon bir xilligi:** ssenariydagi har qahramonga namuna rasm (`character_refs`: name → asset_id), oq fonda, to'liq bo'y. Sahna rasmida shu sahnadagi qahramonlarning namunalari rasm kirishi sifatida beriladi (Gemini rasm: `inlineData` qismlari; OpenAI: `/v1/images/edits` rasm kirishlari). Ssenariy sxemasiga sahnadagi qahramonlar ro'yxati (`characters_in_scene`) qo'shiladi.
+- **Rasmdan video:** sahna kadri bo'lsa, u videoning birinchi kadri bo'ladi: Seedance `content[].role = "first_frame"` (+ `ratio: adaptive`), Gemini Omni `input` ga rasm + prompt. Kadr yo'q bo'lsa avval rasm yaratiladi (narx taxminiga qo'shiladi).
+
+## 10. Veb va Android
+
+- `next build` (`output: "export"`) → `web/out` → paketga `ai_content_studio/web`. FastAPI: `StaticFiles(html=True)`, `/api` va `/media` dan keyin ulanadi.
+- Brauzerda backend manzili standart holda `window.location.origin` (bir xil manba, CORS kerak emas). APK'da Sozlamalardagi manzil va token ishlatiladi.
+- Yangi UI qismlari: Sozlamalar → "Modellar" (rol bo'yicha tanlash, holat va yopilish sanasi), narx tasdiqlash oynasi, "Davom ettirish" tugmasi, qahramonlar namunasi bloki, sarf xulosasi. Matnlar uz / ru / en.
+- APK: GitHub Actions'da `assembleRelease`, kalit (keystore) GitHub Secrets'da. Keystore'ni Siz yaratasiz va saqlaysiz.
+
+## 11. Testlar va CI
+
+- `tests/test_models.py` (A), `tests/test_security.py` (B), `tests/test_montage.py` (C), `tests/test_resume.py` (D), `tests/test_features.py`, mavjud API/studiya testlari.
+- Tashqi API'lar `httpx.MockTransport` bilan almashtiriladi: so'rov tuzilishi tekshiriladi, pul sarflanmaydi.
+- FFmpeg faqat `imageio-ffmpeg` dan olinadi (testda tizim ffmpeg/ffprobe PATH'dan olib tashlanadi).
+- GitHub Actions: Ubuntu + Windows, Python 3.11–3.13; Windows'da "toza" tekshiruv: wheel o'rnatiladi, Node/ffmpeg PATH'dan olinadi, `ai-content-studio --no-browser` ishga tushib `/` va `/api/health` tekshiriladi.
