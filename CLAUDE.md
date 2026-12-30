@@ -21,6 +21,10 @@
 - `services/ffmpeg_utils.py` — FFmpeg'ga yagona kirish (imageio-ffmpeg, ffprobe'siz). Boshqa joyda `subprocess`/"ffmpeg" yozilmaydi (testi bor).
 - `models.py` — MODEL REESTRI (yagona joy): rol → standart, holat, yopilish sanasi, narx. `models.require(role)` chaqiruvdan
   oldin, `models.check_response(...)` xatodan keyin. Boshqa faylda model nomi yozilmaydi (testi bor).
+- `db.py` — SQLite (`studio.db`, WAL, oqim boshiga ulanish). `jobs.py` — vazifa/qadam dvigateli: `@jobs.runner` +
+  `jobs.start(...)` (davom ettiriladi), `ctx.step(key, fn)` (bajarilgan qadam qayta ishlamaydi), `sctx.set_external(id)`.
+  `storage.py` indeksi ham SQLite'da. Testlarda qayta yoqish: `jobs.wait_all(); db.reset_for_tests(); jobs.recover()`.
+- `costs.py` — `usage_cost(entry)` reestr narxlari bo'yicha.
 - `services/usage.py` — provayderlar sarfni yozadi (`usage.record`), vazifa `usage.collect()` bilan yig'adi.
 - Video: `services/omni.py` (Gemini Omni, Interactions), `services/seedance.py`; `video_providers` ("veo" → "omni" alias).
 - `security.py` — Host/Origin/token middleware, `can_edit_secrets` (IP emas: token yoki to'liq lokal so'rov).

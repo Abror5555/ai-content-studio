@@ -68,6 +68,9 @@ class Settings(BaseSettings):
     instagram_access_token: str = ""
     instagram_user_id: str = ""
 
+    # Server qayta yoqilganda to'xtagan vazifalarni avtomatik davom ettirish (narx oldin tasdiqlangan doirada)
+    auto_resume: bool = True
+
     # Onboarding tugaganini bildiradi (secrets.json'da saqlanadi)
     onboarded: bool = False
 

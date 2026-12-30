@@ -55,7 +55,8 @@ ai-content-studio/
 │   ├── models.py                  MODEL REESTRI: rol → model, holat, yopilish sanasi, narx
 │   ├── security.py                Host/Origin/Token middleware, kalit tahriri huquqi, private fayl yozish
 │   ├── db.py                      SQLite (WAL), sxema, migratsiyalar
-│   ├── engine/                    jobs.py (vazifa), steps.py (qadam, davom ettirish), costs.py (narx)
+│   ├── jobs.py                    vazifa + qadam dvigateli (SQLite, davom ettirish)
+│   ├── costs.py                   narx hisobi (reestr narxlari bo'yicha)
 │   ├── storage.py, projects.py    fayllar va loyihalar (indeks SQLite'da)
 │   ├── routers/                   core, setup, settings, studio, create, montage, publish, web (statik)
 │   ├── services/
@@ -165,7 +166,12 @@ Qadam bajarilishi (`steps.run(job, key, fn)`):
 2. Qadam `submitted` va `external_id` bor bo'lsa (Seedance task, Gemini background interaction) — yangi so'rov yuborilmaydi, eski vazifa so'raladi (poll).
 3. Aks holda: pullik chaqiruvdan **oldin** `submitted` yoziladi, tashqi id kelishi bilan saqlanadi, natija fayl sifatida saqlanib `done` bo'ladi, sahnaga biriktiriladi.
 
-Server yoqilganda: `running` vazifalar `interrupted` bo'ladi. Keyin (tasdiqlanadigan qaror, PLAN.md ga qarang) avtomatik yoki "Davom ettirish" tugmasi bilan o'sha vazifa qayta ishga tushadi va tayyor qadamlar o'tkazib yuboriladi. Loyihalar JSON'da qoladi (oson ko'rish va zaxiralash uchun), sahna ↔ fayl bog'lanishi qadam natijasidan qayta tiklanadi.
+Server yoqilganda: `running` vazifalar `interrupted` bo'ladi va (standart `AUTO_RESUME=true`) avtomatik davom etadi;
+`AUTO_RESUME=false` bo'lsa — `POST /api/jobs/{id}/resume` ("Davom ettirish" tugmasi). Tayyor qadamlar o'tkazib yuboriladi.
+Davom ettiriladigan vazifalar `@jobs.runner("nom")` bilan ro'yxatdan o'tgan va JSON `params` bilan saqlanadi
+(script, scene, produce, video, scenes, montage). YouTube/Instagram'ga yuklash davom ettirilmaydi ("interrupted").
+Cheklov: Gemini Omni, rasm va ovoz so'rovlari sinxron; server aynan shu so'rov paytida o'chsa, o'sha bitta qadam qayta
+yuboriladi (Seedance'da esa vazifa id saqlanadi va qayta to'lanmaydi). Loyihalar JSON'da qoladi (oson ko'rish va zaxiralash uchun), sahna ↔ fayl bog'lanishi qadam natijasidan qayta tiklanadi.
 
 v0.2 da: vazifalar faqat xotirada (`jobs._jobs`), qayta yoqilganda yo'qoladi; `assets.json` har yozishda to'liq qayta yoziladi.
 

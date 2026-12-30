@@ -1,20 +1,18 @@
-"""Fayllar (rasm, video, audio) uchun oddiy lokal ombor.
+"""Fayllar (rasm, video, audio) uchun lokal ombor.
 
-Har bir fayl `storage/assets/<id>.<ext>` ga yoziladi, metama'lumot esa
-`storage/assets.json` indeksida saqlanadi.
+Har fayl `<ma'lumotlar papkasi>/assets/<id>.<ext>` ga yoziladi, indeks esa SQLite'dagi `assets` jadvalida
+(v0.2 da `assets.json` edi; birinchi ishga tushishda avtomatik ko'chiriladi).
 """
 from __future__ import annotations
 
 import json
-import threading
 import time
 import uuid
 from pathlib import Path
 from typing import Any
 
+from . import db
 from .config import get_settings
-
-_lock = threading.Lock()
 
 KIND_BY_EXT = {
     "png": "image", "jpg": "image", "jpeg": "image", "webp": "image",
@@ -29,21 +27,10 @@ def _root() -> Path:
     return root
 
 
-def _index_path() -> Path:
-    return _root() / "assets.json"
-
-
-def _load() -> dict[str, dict[str, Any]]:
-    p = _index_path()
-    if not p.exists():
-        return {}
-    return json.loads(p.read_text(encoding="utf-8"))
-
-
-def _save(data: dict[str, dict[str, Any]]) -> None:
-    tmp = _index_path().with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(_index_path())
+def _row(r) -> dict[str, Any]:
+    return {"id": r["id"], "filename": r["filename"], "kind": r["kind"], "source": r["source"], "prompt": r["prompt"],
+            "size": r["size"], "created_at": r["created_at"], "url": f"/media/{r['filename']}",
+            "meta": json.loads(r["meta_json"] or "{}")}
 
 
 def new_path(ext: str) -> tuple[str, Path]:
@@ -53,32 +40,26 @@ def new_path(ext: str) -> tuple[str, Path]:
 
 def register(asset_id: str, path: Path, *, source: str, prompt: str = "", meta: dict | None = None) -> dict:
     ext = path.suffix.lstrip(".").lower()
-    item = {
-        "id": asset_id,
-        "filename": path.name,
-        "kind": KIND_BY_EXT.get(ext, "file"),
-        "source": source,
-        "prompt": prompt,
-        "size": path.stat().st_size,
-        "created_at": time.time(),
-        "url": f"/media/{path.name}",
-        "meta": meta or {},
-    }
-    with _lock:
-        data = _load()
-        data[asset_id] = item
-        _save(data)
-    return item
+    item = (asset_id, path.name, KIND_BY_EXT.get(ext, "file"), source, prompt, path.stat().st_size,
+            json.dumps(meta or {}, ensure_ascii=False), time.time())
+    db.connect().execute("INSERT OR REPLACE INTO assets(id, filename, kind, source, prompt, size, meta_json, created_at) "
+                         "VALUES(?,?,?,?,?,?,?,?)", item)
+    return get(asset_id)
 
 
 def save_bytes(content: bytes, ext: str, *, source: str, prompt: str = "", meta: dict | None = None) -> dict:
     asset_id, path = new_path(ext)
-    path.write_bytes(content)
+    tmp = path.with_name(path.name + ".part")
+    tmp.write_bytes(content)
+    tmp.replace(path)  # yarim yozilgan fayl hech qachon asl nom bilan qolmaydi
     return register(asset_id, path, source=source, prompt=prompt, meta=meta)
 
 
-def get(asset_id: str) -> dict | None:
-    return _load().get(asset_id)
+def get(asset_id: str | None) -> dict | None:
+    if not asset_id:
+        return None
+    r = db.connect().execute("SELECT * FROM assets WHERE id=?", (asset_id,)).fetchone()
+    return _row(r) if r else None
 
 
 def path_of(asset_id: str) -> Path:
@@ -89,18 +70,18 @@ def path_of(asset_id: str) -> Path:
 
 
 def list_assets(kind: str | None = None) -> list[dict]:
-    items = sorted(_load().values(), key=lambda x: x["created_at"], reverse=True)
-    return [i for i in items if kind is None or i["kind"] == kind]
+    conn = db.connect()
+    rows = (conn.execute("SELECT * FROM assets WHERE kind=? ORDER BY created_at DESC", (kind,)) if kind
+            else conn.execute("SELECT * FROM assets ORDER BY created_at DESC"))
+    return [_row(r) for r in rows]
 
 
 def delete(asset_id: str) -> bool:
-    with _lock:
-        data = _load()
-        item = data.pop(asset_id, None)
-        if not item:
-            return False
-        (_root() / "assets" / item["filename"]).unlink(missing_ok=True)
-        _save(data)
+    item = get(asset_id)
+    if not item:
+        return False
+    db.connect().execute("DELETE FROM assets WHERE id=?", (asset_id,))
+    (_root() / "assets" / item["filename"]).unlink(missing_ok=True)
     return True
 
 

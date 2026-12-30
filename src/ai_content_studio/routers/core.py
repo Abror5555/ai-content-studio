@@ -69,3 +69,21 @@ def get_job(job_id: str):
     if not job:
         raise HTTPException(404, "Vazifa topilmadi")
     return job
+
+
+@router.get("/jobs/{job_id}/steps")
+def get_job_steps(job_id: str):
+    if not jobs.get(job_id):
+        raise HTTPException(404, "Vazifa topilmadi")
+    return {"steps": jobs.steps(job_id)}
+
+
+@router.post("/jobs/{job_id}/resume")
+def resume_job(job_id: str):
+    """To'xtagan yoki xato bilan tugagan vazifani o'sha joyidan davom ettiradi (tayyor qadamlar qayta to'lanmaydi)."""
+    try:
+        return jobs.resume(job_id)
+    except KeyError as exc:
+        raise HTTPException(404, "Vazifa topilmadi") from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc

@@ -6,7 +6,7 @@
 | 1. Paket tuzilmasi | ✅ bajarildi | 29/29 | `src/ai_content_studio`, pyproject, CLI, ma'lumotlar papkasi, ffprobe'siz FFmpeg, veb'ni FastAPI beradi |
 | 2. Xavfsizlik (B) | ✅ bajarildi | 67/67 (38 tasi xavfsizlik) | XSS, Host, Origin, tarmoqda token majburiy, kalit tahriri, 600 huquq |
 | 3. Modellar (A) | ✅ bajarildi | 91/91 (24 tasi modellar) | `models.py` reestri, Sozlamalar API, yangi API'lar (Interactions), yopilgan model xabari |
-| 4. SQLite (D) | — | — | |
+| 4. SQLite (D) | ✅ bajarildi | 99/99 (8 tasi davom ettirish) | `studio.db`: jobs, steps, assets, cost_ledger; avtomatik davom ettirish |
 | 5. Montaj (C) | — | — | |
 | 6. Yangi imkoniyatlar | — | — | |
 | 7. Veb | — | — | |
@@ -50,6 +50,16 @@
 - Har provayder so'rovi mock bilan tekshirilgan (OpenAI matn/rasm/edits, Gemini matn/rasm, Gemini TTS Interactions,
   Gemini Omni, Seedance first_frame, Claude). **Haqiqiy kalit bilan hech biri sinalmagan.**
 - Sarf yig'ish (`services/usage.py`): provayderlar token/soniya/rasm sonini yozadi (6-bosqichda narx hisobiga ulanadi).
+
+## 4-bosqich tafsilotlari (2026-12-31)
+
+- Test (mock Seedance): 3-sahnada "server o'chdi" → qayta yoqildi → hech bir sahna uchun ikkinchi Seedance vazifasi
+  yaratilmadi, 3-sahna eski task id bilan kutildi, sarf jadvalida har sahna bir marta.
+- Jonli sinov (haqiqiy jarayon, demo rejim): produce paytida `kill -9` → qayta yoqish → vazifa davom etdi; 12 sahna qadamidan
+  faqat o'chirish paytida bajarilayotgan 1 tasi qayta bajarildi, qolganlari `attempt=1`. Ikkinchi marta o'chirib yoqilganda
+  ham to'g'ri tugadi.
+- `assets.json` → `assets` jadvali (bir martalik, `assets.json.migrated` qoladi). Loyihalar JSON'da qoldi.
+- Cheklov: sinxron so'rovlar (Omni, rasm, ovoz) aynan o'chish paytida bo'lsa, o'sha bitta qadam qayta yuboriladi.
 
 ## Sinalmagan narsalar
 

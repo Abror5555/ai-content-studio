@@ -36,20 +36,28 @@ def _build_spec(clips: list[dict], fmt: str, audio_asset_id: str | None, audio_m
                                audio_volume=audio_volume, burn_subtitles=burn_subtitles)
 
 
-def start_render(*, clips: list[dict], fmt: str, audio_asset_id: str | None = None, audio_mode: str = "music",
+def render_clips(*, clips: list[dict], fmt: str, audio_asset_id: str | None = None, audio_mode: str = "music",
                  audio_volume: float = 0.35, burn_subtitles: bool = False, title: str = "",
-                 ctx: jobs.JobContext | None = None, inline: bool = False) -> dict:
+                 on_progress=None) -> dict:
+    """Montajni shu oqimda bajaradi va natija faylini kutubxonaga qo'shadi."""
     spec = _build_spec(clips, fmt, audio_asset_id, audio_mode, audio_volume, burn_subtitles)
+    asset_id, out = storage.new_path("mp4")
+    info = montage.render(spec, out, on_progress=on_progress)
+    asset = storage.register(asset_id, out, source="montage", prompt=title, meta={**info, "format": fmt})
+    return {"asset": asset}
 
-    def run(job_ctx: jobs.JobContext) -> dict:
-        asset_id, out = storage.new_path("mp4")
-        info = montage.render(spec, out, on_progress=job_ctx.progress)
-        asset = storage.register(asset_id, out, source="montage", prompt=title, meta={**info, "format": fmt})
-        return {"asset": asset}
 
-    if inline and ctx is not None:
-        return run(ctx)
-    return jobs.submit("montage", run, title=title or f"Montaj ({len(clips)} klip)")
+@jobs.runner("montage")
+def run_montage(ctx: jobs.JobContext, params: dict) -> dict:
+    return ctx.step("montage", lambda s: render_clips(**params, on_progress=ctx.progress), kind="montage")
+
+
+def start_render(*, clips: list[dict], fmt: str, audio_asset_id: str | None = None, audio_mode: str = "music",
+                 audio_volume: float = 0.35, burn_subtitles: bool = False, title: str = "") -> dict:
+    _build_spec(clips, fmt, audio_asset_id, audio_mode, audio_volume, burn_subtitles)  # xatolar darhol (400)
+    params = {"clips": clips, "fmt": fmt, "audio_asset_id": audio_asset_id, "audio_mode": audio_mode,
+              "audio_volume": audio_volume, "burn_subtitles": burn_subtitles, "title": title}
+    return jobs.start("montage", params, title=title or f"Montaj ({len(clips)} klip)")
 
 
 @router.post("/montage/render")

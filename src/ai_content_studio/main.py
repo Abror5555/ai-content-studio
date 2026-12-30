@@ -4,6 +4,8 @@ Ishga tushirish:  ai-content-studio            (yoki: python -m ai_content_studi
 Ishlab chiqish:   uvicorn ai_content_studio.main:app --reload --port 8000
 API hujjatlari:   http://127.0.0.1:8000/docs
 """
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -15,7 +17,16 @@ from .security import SecurityMiddleware
 
 settings = get_settings()
 
-app = FastAPI(title="AI Content Studio", version=__version__,
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Server qayta yoqilganda to'xtab qolgan vazifalar o'sha joyidan davom etadi (AUTO_RESUME=false — faqat tugma bilan)
+    from . import jobs
+    jobs.recover(auto_resume=get_settings().auto_resume)
+    yield
+
+
+app = FastAPI(title="AI Content Studio", version=__version__, lifespan=lifespan,
               description="Rasm, video, montaj va YouTube/Instagram'ga yuklash uchun API")
 
 app.add_middleware(
