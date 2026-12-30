@@ -1,3 +1,5 @@
+import html
+
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import HTMLResponse
 
@@ -21,16 +23,35 @@ def yt_auth_url():
         raise HTTPException(400, str(exc)) from exc
 
 
+_CLOSE_SCRIPT = "setTimeout(()=>window.close(),1500)"
+# Sahifada faqat shu bitta skript ishlashi mumkin (CSP hash), boshqa hech narsa yuklanmaydi.
+_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{h}'; base-uri 'none'; form-action 'none'"
+
+
+def _callback_page(message: str, status: int, close: bool = False) -> HTMLResponse:
+    import base64
+    import hashlib
+
+    digest = base64.b64encode(hashlib.sha256(_CLOSE_SCRIPT.encode()).digest()).decode()
+    body = f"<!doctype html><meta charset=utf-8><title>YouTube</title><h3>{html.escape(message)}</h3>"
+    if close:
+        body += f"<script>{_CLOSE_SCRIPT}</script>"
+    return HTMLResponse(body, status_code=status, headers={
+        "Content-Security-Policy": _CSP.format(h=digest),
+        "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
+    })
+
+
 @router.get("/youtube/callback", response_class=HTMLResponse)
 def yt_callback(state: str = "", code: str = "", error: str = ""):
+    # error va xato matni foydalanuvchidan/tashqaridan keladi: HTML'ga faqat ekranlangan holda chiqadi
     if error:
-        return HTMLResponse(f"<h3>YouTube ulanmadi: {error}</h3>", status_code=400)
+        return _callback_page(f"YouTube ulanmadi: {error[:300]}", 400)
     try:
         youtube.handle_callback(state, code)
     except Exception as exc:  # noqa: BLE001
-        return HTMLResponse(f"<h3>Xato: {exc}</h3>", status_code=400)
-    return HTMLResponse("<h3>YouTube ulandi. Bu oynani yopib, ilovaga qayting.</h3>"
-                        "<script>setTimeout(()=>window.close(),1500)</script>")
+        return _callback_page(f"Xato: {str(exc)[:300]}", 400)
+    return _callback_page("YouTube ulandi. Bu oynani yopib, ilovaga qayting.", 200, close=True)
 
 
 @router.post("/youtube/disconnect")

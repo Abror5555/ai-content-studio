@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000,capacitor://localhost,http://localhost,https://localhost"
     public_base_url: str = ""
     app_access_token: str = ""
+    # Loopback'dan tashqari ruxsat etilgan Host nomlari (LAN IP, tunnel domeni), vergul bilan.
+    # Bittasi ham yozilsa APP_ACCESS_TOKEN majburiy bo'ladi.
+    allowed_hosts: str = ""
 
     youtube_client_id: str = ""
     youtube_client_secret: str = ""
@@ -121,15 +124,7 @@ def write_secrets(values: dict, *, clear: list[str] | None = None, onboarded: bo
                 data.pop(k, None)
         if onboarded is not None:
             data["onboarded"] = onboarded
-        p = secrets_path(s.storage_dir)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        try:
-            os.chmod(tmp, 0o600)
-        except OSError:
-            pass
-        tmp.replace(p)
+        paths.write_private(secrets_path(s.storage_dir), json.dumps(data, indent=2))
     get_settings.cache_clear()
 
 

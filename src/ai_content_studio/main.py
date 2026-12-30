@@ -4,13 +4,14 @@ Ishga tushirish:  ai-content-studio            (yoki: python -m ai_content_studi
 Ishlab chiqish:   uvicorn ai_content_studio.main:app --reload --port 8000
 API hujjatlari:   http://127.0.0.1:8000/docs
 """
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__, storage
 from .config import get_settings
 from .routers import core, create, montage, publish, setup, studio, web
+from .security import SecurityMiddleware
 
 settings = get_settings()
 
@@ -25,18 +26,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-OPEN_PATHS = ("/api/health", "/api/youtube/callback", "/media/", "/docs", "/openapi.json")
-
-
-@app.middleware("http")
-async def access_token(request: Request, call_next):
-    token = get_settings().app_access_token
-    path = request.url.path
-    if token and request.method != "OPTIONS" and path.startswith("/api") and not path.startswith(OPEN_PATHS):
-        if request.headers.get("x-app-token") != token:
-            from fastapi.responses import JSONResponse
-            return JSONResponse({"detail": "Kirish kaliti noto'g'ri"}, status_code=401)
-    return await call_next(request)
+# Oxirgi qo'shilgan middleware birinchi ishlaydi: Host/Origin/Token tekshiruvi CORS'dan oldin.
+app.add_middleware(SecurityMiddleware)
 
 
 app.include_router(core.router)

@@ -19,6 +19,8 @@
 - `src/ai_content_studio/` — Python paketi (FastAPI). Buyruq: `ai-content-studio` (`cli.py`).
 - `paths.py` — ma'lumotlar papkasi (platformdirs; `ACS_DATA_DIR` bilan o'zgartiriladi). Ishga tushirilgan papkaga yozilmaydi.
 - `services/ffmpeg_utils.py` — FFmpeg'ga yagona kirish (imageio-ffmpeg, ffprobe'siz). Boshqa joyda `subprocess`/"ffmpeg" yozilmaydi (testi bor).
+- `security.py` — Host/Origin/token middleware, `can_edit_secrets` (IP emas: token yoki to'liq lokal so'rov).
+  Testlarda `client` fixture (conftest) Host/mijoz/server = 127.0.0.1 bilan ishlaydi.
 - `routers/web.py` — paket ichidagi `web/` (Next.js `web/out` nusxasi) ni beradi; ishlab chiqishda `ACS_WEB_DIR`.
 - `tests/` — pytest (`pytest` repo ildizidan). `web/` — Next.js manba, `web/android` — Capacitor.
 

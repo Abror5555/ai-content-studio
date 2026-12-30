@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 from typing import Callable
 
+from .. import paths
 from ..config import get_settings
 
 SCOPES = [
@@ -64,7 +65,7 @@ def handle_callback(state: str, code: str) -> None:
     if verifier:
         flow.code_verifier = verifier
     flow.fetch_token(code=code)
-    _token_path().write_text(flow.credentials.to_json(), encoding="utf-8")
+    paths.write_private(_token_path(), flow.credentials.to_json())
 
 
 def _credentials():
@@ -77,7 +78,7 @@ def _credentials():
     creds = Credentials.from_authorized_user_info(json.loads(p.read_text(encoding="utf-8")), SCOPES)
     if creds.expired and creds.refresh_token:
         creds.refresh(Request())
-        p.write_text(creds.to_json(), encoding="utf-8")
+        paths.write_private(p, creds.to_json())
     return creds
 
 

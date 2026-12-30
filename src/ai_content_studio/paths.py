@@ -28,6 +28,28 @@ def data_dir() -> Path:
     return Path(user_data_dir(APP_NAME, appauthor=False, roaming=False))
 
 
+def write_private(path: Path, text: str) -> None:
+    """Maxfiy faylni faqat egasi o'qiy oladigan qilib (600) atomar yozadi.
+
+    Avval vaqtinchalik fayl yaratiladi va huquq qo'yiladi, keyin asl nom bilan almashtiriladi,
+    shuning uchun fayl hech qachon ochiq huquq bilan diskda turmaydi.
+    Windows'da chmod faqat "faqat o'qish" bitini boshqaradi; u yerda himoyani foydalanuvchi papkasi beradi.
+    """
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.write(fd, text.encode("utf-8"))
+    finally:
+        os.close(fd)
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
+    os.replace(tmp, path)
+
+
 def env_file() -> Path:
     return data_dir() / ".env"
 

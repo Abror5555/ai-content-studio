@@ -2,16 +2,11 @@ import time
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 
 from ai_content_studio.services import ffmpeg_utils
 from ai_content_studio.services.montage import ffmpeg_available
 
 
-@pytest.fixture(scope="module")
-def client():
-    from ai_content_studio.main import app
-    return TestClient(app)
 
 
 def test_health(client):

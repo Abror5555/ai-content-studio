@@ -164,7 +164,7 @@ def test_web_files_served(tmp_path, monkeypatch):
         return {"ok": True}
 
     web.mount(app)
-    c = TestClient(app)
+    c = TestClient(app, base_url="http://127.0.0.1:8000")
     assert "bosh" in c.get("/").text
     assert "studiya" in c.get("/studio/").text
     assert c.get("/api/health").json() == {"ok": True}
@@ -176,3 +176,7 @@ def test_youtube_redirect_follows_port(monkeypatch):
     monkeypatch.setenv("ACS_PORT", "8123")
     assert Settings().youtube_redirect == "http://localhost:8123/api/youtube/callback"
     assert Settings(youtube_redirect_uri="https://x/cb").youtube_redirect == "https://x/cb"
+
+
+def test_lan_addresses_are_not_loopback():
+    assert all(not cli.is_loopback(ip) for ip in cli.lan_addresses())

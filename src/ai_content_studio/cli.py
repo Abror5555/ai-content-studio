@@ -44,6 +44,23 @@ def port_free(host: str, port: int) -> bool:
     return True
 
 
+def lan_addresses() -> list[str]:
+    """Kompyuterning tarmoqdagi IPv4 manzillari (APK ulanishi uchun)."""
+    found: set[str] = set()
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            found.add(info[4][0])
+    except OSError:
+        pass
+    try:  # standart yo'nalish bo'yicha manzil (paket yuborilmaydi)
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("192.0.2.1", 9))
+            found.add(s.getsockname()[0])
+    except OSError:
+        pass
+    return sorted(ip for ip in found if not is_loopback(ip))
+
+
 def _open_when_ready(url: str, health: str, timeout: float = 30.0) -> None:
     end = time.time() + timeout
     while time.time() < end:
@@ -94,6 +111,15 @@ def main(argv: list[str] | None = None) -> int:
               f"Tokenni {paths.env_file()} fayliga APP_ACCESS_TOKEN=... deb yozing yoki muhit o'zgaruvchisi qiling.\n"
               "Tokensiz tarmoqdagi har kim kalitlaringiz bilan pullik so'rov yubora oladi.", file=sys.stderr)
         return 2
+    if not is_loopback(args.host):
+        # Tarmoqdan kirish uchun Host ro'yxatiga kompyuter manzillari qo'shiladi (token baribir majburiy)
+        hosts = [h for h in settings.allowed_hosts.split(",") if h.strip()]
+        hosts += [args.host] if args.host not in ("0.0.0.0", "::") else lan_addresses()
+        os.environ["ALLOWED_HOSTS"] = ",".join(dict.fromkeys(hosts))
+        get_settings.cache_clear()
+        settings = get_settings()
+        print(f"Tarmoqdan kirish: {', '.join(f'http://{h}:{args.port}' for h in hosts) or '-'} "
+              "(Android ilova Sozlamalarida shu manzil va APP_ACCESS_TOKEN kiritiladi)")
     if not port_free(args.host, args.port):
         print(f"Xato: {args.port}-port band. Boshqa port tanlang, masalan: ai-content-studio --port {args.port + 1}\n"
               "Eslatma: YouTube ulanishi uchun Google Cloud'dagi redirect URI ham shu portga mos bo'lishi kerak.",

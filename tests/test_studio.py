@@ -1,15 +1,10 @@
 import time
 
 import pytest
-from fastapi.testclient import TestClient
 
 from ai_content_studio.services.montage import ffmpeg_available
 
 
-@pytest.fixture(scope="module")
-def client():
-    from ai_content_studio.main import app
-    return TestClient(app)
 
 
 def _wait(client, job_id, timeout=180):

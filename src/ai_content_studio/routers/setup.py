@@ -7,11 +7,10 @@ from fastapi import APIRouter, HTTPException, Request
 
 from ..config import SECRET_FIELDS, get_settings, write_secrets
 from ..schemas import SetupKeysRequest
+from ..security import can_edit_secrets
 from ..services.montage import ffmpeg_available
 
 router = APIRouter(prefix="/api/setup", tags=["setup"])
-
-LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost", "testclient"}
 
 
 def _hint(value: str) -> str:
@@ -42,11 +41,8 @@ def get_status(request: Request):
 
 
 def _can_edit(request: Request) -> bool:
-    # Kirish kaliti (APP_ACCESS_TOKEN) bo'lsa, middleware uni allaqachon tekshirgan.
-    if get_settings().app_access_token:
-        return True
-    host = request.client.host if request.client else ""
-    return host in LOCAL_HOSTS
+    # Token bo'lsa middleware uni tekshirgan; tokensiz — faqat to'liq lokal so'rov (proksi/tunnel emas).
+    return can_edit_secrets(request.scope)
 
 
 @router.post("/keys")
