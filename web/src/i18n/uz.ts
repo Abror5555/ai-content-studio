@@ -124,7 +124,8 @@ const uz = {
   cost: {
     title: "Narxni tasdiqlang", intro: "Bu ish pullik API'lardan foydalanadi. Taxminiy narx:", total: "Jami (taxmin)",
     kinds: { text: "Matn", image: "Rasm", voice: "Ovoz", video: "Video" },
-    unknown: "{n} ta qadamning narxi reestrda yo'q — jami summaga kirmagan.", details: "Pullik qadamlar ({n})",
+    unknown: "{n} ta qadamning narxi noma'lum (bu sifat yoki o'lcham narxi reestrda yo'q) — jami summaga kirmagan.",
+    unknownPrice: "narxi noma'lum", details: "Pullik qadamlar ({n})",
     demoParts: "{n} ta qadam demo rejimida (kalit yo'q) — bepul.",
     providerNote: "Taxmin. Haqiqiy summa provayder kabinetida.", confirm: "Tasdiqlash ({usd})",
     spent: "Sarflandi", estimated: "taxmin", unknownSome: "ba'zi narxlar noma'lum",

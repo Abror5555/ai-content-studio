@@ -4,10 +4,10 @@
 for every scene, records the narration, FFmpeg edits the film with transitions, music and subtitles, and you publish
 it to YouTube and Instagram. Made for cartoons, fairy tales, explainers and Shorts/Reels.
 
-[O'zbekcha README](README.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · MIT license
+[O'zbekcha README](https://github.com/Abror5555/ai-content-studio/blob/main/README.md) · [Changelog](https://github.com/Abror5555/ai-content-studio/blob/main/CHANGELOG.md) · [Security](https://github.com/Abror5555/ai-content-studio/blob/main/SECURITY.md) · MIT license
 
 <p align="center">
-  <img src="docs/images/pipeline.svg" alt="How it works: idea → script → images, voice, video → montage → publish" width="100%">
+  <img src="https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/images/pipeline.svg?sanitize=true" alt="How it works: idea → script → images, voice, video → montage → publish" width="100%">
 </p>
 
 ## Install
@@ -42,14 +42,14 @@ Taken from the app itself in **demo mode** (no keys: images and videos are sampl
 
 | | |
 |---|---|
-| ![Home](docs/video/screenshots/01-bosh-sahifa.png) | ![Topic](docs/video/screenshots/02-studiya-mavzu.png) |
+| ![Home](https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/video/screenshots/01-bosh-sahifa.png) | ![Topic](https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/video/screenshots/02-studiya-mavzu.png) |
 | Home: projects, files, services, jobs | Studio: topic, script model, format, language |
-| ![Characters and scenes](docs/video/screenshots/03-qahramonlar-sahnalar.png) | ![Price confirmation](docs/video/screenshots/04-narx-tasdigi.png) |
+| ![Characters and scenes](https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/video/screenshots/03-qahramonlar-sahnalar.png) | ![Price confirmation](https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/video/screenshots/04-narx-tasdigi.png) |
 | Character reference and scenes | Price estimate and confirmation before paid work |
-| ![Finished film](docs/video/screenshots/05-tayyor-film.png) | ![Models](docs/video/screenshots/07-modellar.png) |
+| ![Finished film](https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/video/screenshots/05-tayyor-film.png) | ![Models](https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/video/screenshots/07-modellar.png) |
 | Finished film with burned-in subtitles | Settings → Models: model, retirement date, price |
 
-More (including the phone layout): [docs/video/screenshots](docs/video/screenshots).
+More (including the phone layout): [docs/video/screenshots](https://github.com/Abror5555/ai-content-studio/tree/main/docs/video/screenshots).
 
 ## Features
 
@@ -109,7 +109,7 @@ checked against the official docs).
 3. In the APK: Settings → backend URL `http://<computer IP>:8000` and the same token.
 
 The signed APK is on GitHub Releases. To use it away from home, expose the backend through a VPS or a tunnel; the
-token is mandatory. Details: [SECURITY.md](SECURITY.md).
+token is mandatory. Details: [SECURITY.md](https://github.com/Abror5555/ai-content-studio/blob/main/SECURITY.md).
 
 ## Moving from v0.2
 
@@ -137,11 +137,11 @@ ai-content-studio                                    # serves web/out from the r
 ```
 
 Package: `ACS_REQUIRE_WEB=1 python -m build`; clean-machine check: `python scripts/smoke.py`.
-Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (Uzbek), status: [docs/PROGRESS.md](docs/PROGRESS.md),
-releasing: [docs/RELEASE.md](docs/RELEASE.md). API docs while the server runs: `http://127.0.0.1:8000/docs`.
+Architecture: [docs/ARCHITECTURE.md](https://github.com/Abror5555/ai-content-studio/blob/main/docs/ARCHITECTURE.md) (Uzbek), status: [docs/PROGRESS.md](https://github.com/Abror5555/ai-content-studio/blob/main/docs/PROGRESS.md),
+releasing: [docs/RELEASE.md](https://github.com/Abror5555/ai-content-studio/blob/main/docs/RELEASE.md). API docs while the server runs: `http://127.0.0.1:8000/docs`.
 
 ## License
 
-MIT — [LICENSE](LICENSE). Subtitle fonts (Noto Sans) — SIL Open Font License 1.1
-([src/ai_content_studio/fonts/OFL.txt](src/ai_content_studio/fonts/OFL.txt)). Generated content and API usage are
+MIT — [LICENSE](https://github.com/Abror5555/ai-content-studio/blob/main/LICENSE). Subtitle fonts (Noto Sans) — SIL Open Font License 1.1
+([src/ai_content_studio/fonts/OFL.txt](https://github.com/Abror5555/ai-content-studio/blob/main/src/ai_content_studio/fonts/OFL.txt)). Generated content and API usage are
 subject to each provider's terms.

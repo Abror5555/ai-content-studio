@@ -126,7 +126,8 @@ const en: Messages = {
   cost: {
     title: "Confirm the price", intro: "This uses paid APIs. Estimated price:", total: "Total (estimate)",
     kinds: { text: "Text", image: "Images", voice: "Voice", video: "Video" },
-    unknown: "{n} steps have no price in the registry and are not included in the total.", details: "Paid steps ({n})",
+    unknown: "{n} steps have an unknown price (this quality or size is not in the registry) and are not included in the total.",
+    unknownPrice: "price unknown", details: "Paid steps ({n})",
     demoParts: "{n} steps run in demo mode (no key) — free.",
     providerNote: "Estimate. The exact amount is in your provider dashboard.", confirm: "Confirm ({usd})",
     spent: "Spent", estimated: "estimate", unknownSome: "some prices unknown",

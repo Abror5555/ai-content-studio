@@ -41,7 +41,7 @@ export default function CostDialog() {
         <p className="muted small">{t.cost.intro}</p>
         <div className="cost-total">
           <span>{t.cost.total}</span>
-          <b>{usd(estimate.total_usd)}</b>
+          <b>{usd(estimate.total_usd)}{estimate.unknown_price_items > 0 ? " + ?" : ""}</b>
         </div>
         {kinds.length > 1 && (
           <div className="cost-kinds">
@@ -61,7 +61,7 @@ export default function CostDialog() {
                 <tr key={i.key}>
                   <td>{i.label}</td>
                   <td className="muted">{i.model}</td>
-                  <td className="num">{i.known ? usd(i.usd) : "?"}</td>
+                  <td className="num">{i.known ? usd(i.usd) : t.cost.unknownPrice}</td>
                 </tr>
               ))}
             </tbody>
@@ -72,7 +72,7 @@ export default function CostDialog() {
         <div className="row-btns end">
           <button onClick={() => close(false)}>{t.common.cancel}</button>
           <button className="primary" autoFocus onClick={() => close(true)}>
-            <Icon name="check" size={16} /> {fmt(t.cost.confirm, { usd: usd(estimate.total_usd) })}
+            <Icon name="check" size={16} /> {fmt(t.cost.confirm, { usd: usd(estimate.total_usd) + (estimate.unknown_price_items > 0 ? " + ?" : "") })}
           </button>
         </div>
       </div>

@@ -34,6 +34,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versiyalar [SemVer](htt
   ko'rinardi); `youtube_token.json` ham `0600` bilan.
 - Telefon ekranida studiya, bosh sahifa va video sahifalari gorizontal toshib ketardi.
 - Server tez qayta yoqilganda port "band" deb xato berardi (Linux/macOS).
+- **Narx taxmini:** Gemini Omni 1.2 Flash'da faqat 720p narxi bor edi, 360p / 1080p / 4k ham $0.07/s deb
+  hisoblanardi. Endi har sifat o'z narxi bilan (360p $0.0232, 720p $0.0695, 1080p $0.1043, 4k $0.2085). Reestrda
+  yo'q sifat yoki o'lcham uchun boshqasining narxi jimgina olinmaydi: "narxi noma'lum" deb ko'rsatiladi va tasdiq
+  so'raladi (Seedance 2.6 Flash 480p, OpenAI 1536x864 / 864x1536 rasmlari). Taxmin so'rovga aslida ketadigan sifat
+  bo'yicha (model qo'llamasa "480p → 720p" deb yoziladi).
+- Telefonda (390 px) ogohlantirish belgilari siqilib kichrayardi; sozlash oynasida "Boshlash" tugmasi alohida
+  qatorga tushib qolardi.
+- PyPI relizi: teg `__version__` ga teng bo'lmasa yoki versiya `dev` bo'lsa to'xtaydi; qo'lda ishga tushirish
+  (workflow_dispatch) faqat yig'adi, yuklamaydi.
+- README rasmlari va havolalari to'liq https manzilda (PyPI sahifasida ham ishlashi uchun).
 
 ### Olib tashlandi / Removed
 - Yopilgan modellar standartdan olib tashlandi: `gpt-5`, `gpt-image-1`, `gemini-2.5-flash-preview-tts`,

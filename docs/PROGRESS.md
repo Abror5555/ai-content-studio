@@ -12,9 +12,10 @@
 | 7. Veb | ✅ bajarildi | 126/126; `tsc` + `next build` toza | Narx oynasi, Modellar bo'limi, qahramonlar bloki, davom ettirish, sarf, uz/ru/en, `#token=` |
 | 8. PyPI va CI | ✅ bajarildi (CI GitHub'da hali ishlamagan) | 126/126; wheel + toza venv smoke (Linux) | `hatch_build.py` (web/out → wheel), tests.yml, publish.yml, `scripts/smoke.py` |
 | 9. APK | ✅ tayyorlandi (yig'ib ko'rilmagan) | — | `android.yml`, imzo GitHub Secrets'dan, `docs/RELEASE.md` |
-| 10. Ochiq kod | — | — | |
+| 10. Ochiq kod | ✅ bajarildi | 133/133 (7 tasi hujjatlar) | README uz/en, CHANGELOG, SECURITY, MIT LICENSE, ilovadan olingan 1920×1080 skrinshotlar, git tarixida kalit qidiruvi (detect-secrets + regex: 12 commit, 304 blob — faqat testdagi soxta kalitlar), telefon toshishi tuzatildi |
 | 11. Video material | ◐ qisman | — | `docs/video/BRIEF.md` (o'lchangan raqamlar), 9 skrinshot; multfilm — haqiqiy kalit va ruxsatingiz kerak |
 | 12. Yakuniy | ✅ | 133/133 | Bajarilganlik ro'yxati quyida, `docs/REAL_KEYS_TEST.md` (sinov ro'yxati va narx) |
+| 13. Mustaqil tekshiruv tuzatishlari | ✅ bajarildi | 266/266 (119 narx, 12 reliz) | Har sifat narxi alohida, noma'lum narx → tasdiq; publish.yml teg/versiya himoyasi; README to'liq https; telefon 390 px; git-sync.bat `.github` ni tiklaydi |
 
 ## 1-bosqich tafsilotlari (2026-12-31)
 
@@ -182,14 +183,41 @@ O'lchovlar (konteyner: 2 CPU, 15 GB RAM; imageio-ffmpeg 9.0.2; sintetik 8 s lik 
   dagi integrity xeshlari va i18n'dagi "key" so'zli yorliqlar. Haqiqiy kalit, telefon raqami yoki shaxsiy yo'l yo'q.
   Ochiq ma'lumot: commit muallifi (ism, email), GitHub nomi, `uz.abror.aicontentstudio` ilova ID'si.
 
+## 13-bosqich: mustaqil tekshiruv tuzatishlari (2026-12-31)
+
+1. **Narx (models.py, costs.py).** Gemini Omni 1.2 Flash: 360p $0.0232, 720p $0.0695, 1080p $0.1043, 4k $0.2085 / s
+   ($12 / 1M video token × token/s; manba va tekshiruv `ARCHITECTURE.md` §5). `costs._rate` endi faqat aniq kalit:
+   jadvalda yo'q sifat/o'lcham → `(0, known=False)`, taxminda "narxi noma'lum", tasdiq so'raladi (chegara yuqori
+   bo'lsa ham). Barcha per_second / video_tokens / per_image modellari tekshirildi:
+   - Seedance 2.6 Flash 1080p $8.20 → **$4.20** (BytePlus misoli 5 s ≈ $1.02); 480p narxi manbalarda turlicha → noma'lum.
+   - Seedance 2.5 480p $10.70 tasdiqlandi (misol 5 s $0.514); 2.5 Flash 480p/720p $7.00 (misol $0.34 / $0.76).
+   - OpenAI rasm: jadval endi o'lcham bo'yicha (`1024x1024`, `1536x1024`). Ilova so'raydigan 1536x864 / 864x1536 jadvalda
+     yo'q → noma'lum (avval jimgina "wide" = 1536x1024 narxi olinardi).
+   - Gemini rasm: so'rovda `imageSize` yo'q → 1K narxi; boshqa o'lcham noma'lum.
+   - Taxmin aslida yuboriladigan sifat bo'yicha: `models.resolution_for` (omni, seedance, `estimates.video`), yozuvda
+     "480p → 720p". Narx oynasida noma'lum qator "narxi noma'lum", jami "$X + ?". Sozlamalar → Modellar har sifat narxini ko'rsatadi.
+   - `tests/test_prices.py`: 119 test (har model × har sifat/o'lcham × sifat darajasi, provayder misollari, so'rov = taxmin).
+   - `docs/REAL_KEYS_TEST.md` qayta hisoblandi: 36 s multfilm Omni bilan $2.69 → $2.67; Omni 5 s 720p $0.35 (0.3475).
+2. **publish.yml.** Release'da birinchi qadam `scripts/check_release_version.py "$TAG"`: teg (`v` siz) ≠ `__version__`
+   yoki versiyada dev/a/b/rc bo'lsa to'xtaydi; build'dan keyin `--dist dist` bilan fayl versiyalari ham tekshiriladi.
+   `publish` job faqat `github.event_name == 'release'` da — `workflow_dispatch` faqat yig'ib tekshiradi.
+   Hozirgi `0.3.0.dev0` bilan skript to'xtatadi (sinab ko'rildi). `tests/test_release.py`: 12 test.
+3. **README.** Rasmlar `https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/...` (SVG `?sanitize=true`),
+   havolalar `https://github.com/Abror5555/ai-content-studio/blob|tree/main/...`. `twine check --strict` o'tdi.
+4. **Telefon.** `.notice`, `.error`, `.offline-bar`, `.resume-bar`, `.cost-line`, tugmalar ichidagi belgilar
+   `flex-shrink: 0` (390 px da 5.7–10.3 px → 16 px, o'lchandi). Sozlash oynasi (≤ 860 px): [Orqaga][Boshlash/Keyingi →]
+   bitta qatorda, asosiy tugma qatorni to'ldiradi, "Demo rejimida davom etish" ostida havola ko'rinishida (390 va 360 px,
+   4 qadam tekshirildi). `07-modellar.png`, `09-telefon.png` qayta olindi.
+5. **Sinxron.** `git-sync.bat` endi diskda yo'q `.github\...` fayllarini commit'dan tiklaydi (faqat yo'qlarini).
+
 ## Yakuniy tekshiruv (topshiriqdagi mezonlar)
 
 | Mezon | Holat | Dalil |
 |---|---|---|
 | 1. Toza Windows (Node/FFmpeg'siz): `pip install` + bitta buyruq | ◐ Linux'da tekshirildi; Windows'da hali yo'q | `scripts/smoke.py` toza venv'da OK; Windows smoke `tests.yml` da tayyor, GitHub'da ishga tushirilmagan; Windows FFmpeg binarida libass/x264 bor (konfiguratsiya satri) |
 | 2. Demo rejim: mavzudan filmgacha xatosiz | ✅ | smoke: 23,5 s 1080×1920 film; jonli UI sinovi; `test_studio.py` |
-| 3. A–D har biriga testlar, hammasi o'tadi | ✅ | A 24, B 37, C 14, D 8; jami 133/133 |
-| 4. Haqiqiy kalit bilan sinov ro'yxati va narxi | ✅ | `docs/REAL_KEYS_TEST.md`: 1-bo'lim ~$1.15, 36 s multfilm Omni bilan ~$2.69 |
+| 3. A–D har biriga testlar, hammasi o'tadi | ✅ | A 24 (+ narx 119), B 37, C 14, D 8; jami 266/266 |
+| 4. Haqiqiy kalit bilan sinov ro'yxati va narxi | ✅ | `docs/REAL_KEYS_TEST.md`: 1-bo'lim ~$1.15, 36 s multfilm Omni bilan ~$2.67 |
 | Ochiq kod: LICENSE, README uz/en, CHANGELOG, SECURITY, CI | ✅ | repo ildizi, `.github/workflows/` |
 | Kalit/shaxsiy ma'lumot tekshiruvi (git tarixi) | ✅ | detect-secrets + regex, 12 commit, 304 blob, topilmadi |
 | Imzolangan APK | ◐ workflow tayyor, yig'ilmagan | `android.yml`, `docs/RELEASE.md`; keystore'ni Siz yaratasiz |
@@ -208,3 +236,9 @@ so'rovi yuborilmadi, git tarixi qayta yozilmadi.
 - `ai-content-studio` buyrug'i Windows'da hali ishga tushirib ko'rilmagan (tests.yml dagi Windows smoke shuni tekshiradi, lekin
   GitHub'ga push qilinmagani uchun CI hali ishlamagan).
 - Brauzerni avtomatik ochish (`webbrowser.open`) konteynerda sinab bo'lmaydi.
+- README'dagi to'liq manzilli rasmlar repo ochiq bo'lmaguncha va `main` ga qo'shilmaguncha hech qayerda ko'rinmaydi;
+  SVG uchun `?sanitize=true` (to'g'ri Content-Type) ham shundan keyingina tekshiriladi.
+- `publish.yml` dagi himoya GitHub'da ishga tushirilmagan: skript va workflow tuzilmasi lokal testlarda tekshirildi.
+- Narxlar: Google va BytePlus rasmiy sahifalarining faqat eski keshi ochildi; raqamlar sahifalarning bir nechta
+  nusxasi va provayderning o'z misollari (5 s klip narxi) bilan solishtirildi. Haqiqiy summa — provayder kabinetida.
+- Yangilangan `git-sync.bat` (`.github` ni tiklash) Windows'da hali ishga tushirilmagan.

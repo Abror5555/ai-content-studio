@@ -33,9 +33,7 @@ def build_request(prompt: str, *, variant: str = "flash", aspect_ratio: str = "1
                   resolution: str = "720p", generate_audio: bool = False,
                   first_frame: bytes | None = None, image_url: str | None = None) -> dict:
     spec = models.require(VARIANT_ROLE.get(variant, "video.seedance_flash"))
-    resolutions = spec.extra.get("resolutions") or ["720p"]
-    if resolution not in resolutions:
-        resolution = "720p" if "720p" in resolutions else resolutions[0]
+    resolution = models.resolution_for(spec, resolution)
     content: list[dict] = [{"type": "text", "text": prompt}]
     frame_url = _data_url(first_frame) if first_frame else image_url
     if frame_url:

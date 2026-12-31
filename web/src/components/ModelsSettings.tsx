@@ -35,16 +35,24 @@ interface ModelsResponse {
   can_edit: boolean;
 }
 
+// Har sifat narxi alohida ko'rsatiladi (masalan "360p $0.0232 · 720p $0.0695"): jadvalda yo'q sifat — noma'lum.
+function table(t: Record<string, number> | undefined): string {
+  return Object.entries(t ?? {}).map(([k, v]) => `${k} $${v}`).join(" · ");
+}
+
 function priceText(p: Record<string, any>): string {
   if (!p?.kind) return "";
   if (p.kind === "tokens") return `$${p.input_per_m} / $${p.output_per_m} · 1M token`;
   if (p.kind === "per_image") {
-    if (p.per_image) return `$${Object.values(p.per_image)[0]} / img`;
-    if (p.per_quality?.square?.medium) return `~$${p.per_quality.square.medium} / img (medium)`;
+    if (p.per_image) return `${table(p.per_image)} / img`;
+    if (p.per_quality) {
+      return Object.entries(p.per_quality as Record<string, Record<string, number>>)
+        .map(([size, q]) => `${size}: medium $${q.medium}`).join(" · ") + " / img";
+    }
   }
   if (p.kind === "audio") return `$${p.output_per_m} / 1M audio token`;
-  if (p.kind === "per_second") return `$${Object.values(p.per_second)[0]} / s`;
-  if (p.kind === "video_tokens") return `$${Object.values(p.per_m)[0]} / 1M video token`;
+  if (p.kind === "per_second") return `${table(p.per_second)} / s`;
+  if (p.kind === "video_tokens") return `${table(p.per_m)} / 1M video token`;
   return "";
 }
 

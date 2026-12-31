@@ -134,7 +134,7 @@ ModelSpec(id="gemini-3.8-flash-tts", role="tts", provider="gemini", api="interac
 | Gemini matn | `gemini-2.5-flash` | **2026-12-01 dan boshqa modelga yo'naltiriladi** | `gemini-3.8-flash` | `generateContent` saqlandi |
 | Gemini rasm | `gemini-2.5-flash-image` | 2027-03-15 da yopiladi | `gemini-nano-banana-2.1` ($0.0336 / 1K rasm) | 14 tagacha namuna rasm (`inlineData`) |
 | Gemini ovoz | `gemini-2.5-flash-preview-tts` | 2026-11-17 yopilgan | `gemini-3.8-flash-tts` | **Interactions API**, uslub `speech_metadata.style`, javob WAV. O'zbek tili bor |
-| Google video | `veo-3.0-fast-generate-001` | 2026-06-30 yopilgan (Veo 3.1 preview'lar ham) | **`gemini-omni-1.2-flash`** (≈ $0.07/s, 720p) | Interactions API, `response_format.duration` "3s"–"15s", 16:9 / 9:16, ovozni o'zi yaratadi, rasm `input` da |
+| Google video | `veo-3.0-fast-generate-001` | 2026-06-30 yopilgan (Veo 3.1 preview'lar ham) | **`gemini-omni-1.2-flash`** (360p $0.0232, 720p $0.0695, 1080p $0.1043, 4k $0.2085 / s) | Interactions API, `response_format.duration` "3s"–"15s", 16:9 / 9:16, ovozni o'zi yaratadi, rasm `input` da |
 | — | (nomzod `gemini-omni-1.1-flash`) | **2026-12-10 yopilgan** → 1.2 ga yo'naltiriladi | — | Sizning ro'yxatingizdagi nomzod ham eskirgan |
 | Claude | `claude-opus-5-5` | ishlaydi | `claude-opus-5-6` ($4 / $20) | `output_config.format` (GA). Server-side fallback beta faqat hujjatda sanalgan modellarda (5.5 bor, 5.6 yo'q) |
 | Seedance Flash | `…-2-5-flash-261115` | ishlaydi | `dreamina-seedance-2-6-flash-261215` (≈ $0.10/s, 720p) | birinchi kadr: `role: first_frame`, `ratio: adaptive`, base64 data URL qabul qilinadi |
@@ -143,6 +143,27 @@ ModelSpec(id="gemini-3.8-flash-tts", role="tts", provider="gemini", api="interac
 Manbalar va sanalar `models.py` dagi `SOURCES` / `CHECKED` da. Ayrim rasmiy sahifalarning faqat keshlangan
 nusxasi ochildi (2026-11); 2026-12 dagi o'zgarishlar (Omni 1.1 → 1.2, 2.5 Flash yo'naltirilishi) bir nechta
 mustaqil manba orqali tasdiqlandi. Narxlar taxmin uchun; haqiqiy summa provayder kabinetida.
+
+**Narx qoidasi (2026-12-31).** Narx faqat reestrda aniq yozilgan sifat / o'lcham uchun hisoblanadi
+(`costs._rate`). Jadvalda yo'q sifat uchun boshqa sifat narxi olinmaydi: `usage_cost` → `(0, known=False)`, taxminda
+"narxi noma'lum", ilova tasdiq so'raydi (chegara qancha bo'lishidan qat'i nazar). Taxmin so'rovga aslida ketadigan
+sifat bo'yicha: `models.resolution_for` (omni, seedance va `estimates.video` bitta funksiya; model qo'llamaydigan sifat
+720p ga almashadi va bu yozuvda ko'rsatiladi, masalan "480p → 720p"). Rasm narxi so'rovdagi o'lcham bo'yicha
+(`openai_images.size_for`, `gemini.IMAGE_SIZE`). Testlar: `tests/test_prices.py` (har model × har sifat).
+
+| Model | Sifat → narx | Tekshiruv |
+|---|---|---|
+| `gemini-omni-1.2-flash` | 360p $0.0232, 720p $0.0695, 1080p $0.1043, 4k $0.2085 / s | $12 / 1M video token × 1 931 / 5 792 / 8 688 / 17 376 token/s (Google narx sahifasi; rasmiy sahifaning faqat eski keshi ochildi, raqamlar sahifaning bir necha nusxasidan). 1080p va 4k — upscale. 480p yo'q |
+| `dreamina-seedance-2-6-261215` | 720p $11.70, 1080p $12.80, 4k $5.20 / 1M token | BytePlus ModelArk narx sahifasi (video kirishsiz). 480p qo'llanmaydi |
+| `dreamina-seedance-2-6-flash-261215` | 720p $4.70, 1080p $4.20 / 1M token | BytePlus misoli: 5 s 720p ≈ $0.51, 1080p ≈ $1.02. **480p narxi manbalarda bir xil emas → noma'lum** |
+| `dreamina-seedance-2-5-260628` | 480p / 720p $10.70, 1080p $11.70 / 1M token | BytePlus misoli: 5 s 480p $0.514, 720p $1.156 |
+| `dreamina-seedance-2-5-flash-261115` | 480p / 720p $7.00 / 1M token | BytePlus misoli: 5 s 480p $0.34, 720p $0.76. 1080p yo'q |
+| `gemini-nano-banana-2.1` | 1K $0.0336, 2K $0.0504, 4K $0.113 / rasm | ilova `imageSize` bermaydi → 1K |
+| `gemini-2.5-flash-image` | 1K $0.039 / rasm | boshqa o'lcham — noma'lum |
+| `gpt-image-2.6-flare` / `-sunburst` | 1024x1024 va 1536x1024: low … max (OpenAI hisoblagichi, $30 / 1M chiqish tokeni) | **Ilova 16:9 uchun 1536x864, 9:16 uchun 864x1536 so'raydi — bu o'lchamlar narx jadvalida yo'q → noma'lum** |
+
+Video tokenlari: `w × h × 24 × s / 1024` (480p = 854×480, 720p = 1280×720, 1080p = 1920×1080, 4k = 3840×2160);
+provayder qaytargan `completion_tokens` bo'lsa, o'shasi olinadi.
 
 ## 6. Vazifa va qadam dvigateli, SQLite (D bandi)
 

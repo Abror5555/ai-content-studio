@@ -60,9 +60,12 @@ def text(key: str, label: str, provider: str, *, input_chars: int, output_tokens
 
 def image(key: str, label: str, provider: str, *, aspect_ratio: str = "1:1", prompt: str = "", n: int = 1,
           quality: str = "medium") -> Item:
-    usage = {"images": n, "size": "1K", "quality": quality,
-             "shape": "square" if aspect_ratio == "1:1" else "wide",
-             "input_tokens": int(len(prompt) / CHARS_PER_TOKEN)}
+    from .services import gemini, openai_images
+    if provider == "openai":
+        size = openai_images.size_for(models.get(models.resolve(IMAGE_ROLE[provider])), aspect_ratio)
+    else:
+        size = gemini.IMAGE_SIZE
+    usage = {"images": n, "size": size, "quality": quality, "input_tokens": int(len(prompt) / CHARS_PER_TOKEN)}
     return _item(key, "image", label, provider, IMAGE_ROLE[provider], usage)
 
 
@@ -80,7 +83,12 @@ def video(key: str, label: str, provider: str, *, seconds: float, resolution: st
 
     provider = video_providers.normalize(provider)
     dur = video_providers.clamp_duration(provider, seconds)
-    return _item(key, "video", label, provider, VIDEO_ROLE[provider], {"seconds": dur, "resolution": resolution})
+    role = VIDEO_ROLE[provider]
+    spec = models.get(models.resolve(role))
+    sent = models.resolution_for(spec, resolution) if spec else resolution
+    if sent != resolution:  # model bu sifatni qo'llamaydi — narx aslida yuboriladigan sifat bo'yicha
+        label = f"{label} ({resolution} → {sent})"
+    return _item(key, "video", label, provider, role, {"seconds": dur, "resolution": sent})
 
 
 def summarize(items: list[Item]) -> dict:
@@ -115,9 +123,11 @@ def require(estimate: dict, approved_usd: float | None) -> None:
         return
     if approved_usd is not None and approved_usd + 0.005 >= estimate["total_usd"]:
         return
+    unknown = estimate.get("unknown_price_items") or 0
+    extra = f" {unknown} ta qadamning narxi noma'lum." if unknown else ""
     raise HTTPException(409, {
         "code": "cost_approval_required",
-        "message": f"Bu ish taxminan ${estimate['total_usd']:.2f} turadi. Davom etish uchun tasdiqlang.",
+        "message": f"Bu ish taxminan ${estimate['total_usd']:.2f} turadi.{extra} Davom etish uchun tasdiqlang.",
         "estimate": estimate,
     })
 

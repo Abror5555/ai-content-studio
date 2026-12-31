@@ -24,7 +24,10 @@
 - `db.py` — SQLite (`studio.db`, WAL, oqim boshiga ulanish). `jobs.py` — vazifa/qadam dvigateli: `@jobs.runner` +
   `jobs.start(...)` (davom ettiriladi), `ctx.step(key, fn)` (bajarilgan qadam qayta ishlamaydi), `sctx.set_external(id)`.
   `storage.py` indeksi ham SQLite'da. Testlarda qayta yoqish: `jobs.wait_all(); db.reset_for_tests(); jobs.recover()`.
-- `costs.py` — `usage_cost(entry)` reestr narxlari bo'yicha. `estimates.py` — pullik endpoint oldidan taxmin:
+- `costs.py` — `usage_cost(entry)` reestr narxlari bo'yicha. NARX QOIDASI: faqat reestrda aniq yozilgan sifat/o'lcham;
+  yo'q bo'lsa `(0, known=False)` → "narxi noma'lum" + tasdiq (boshqa sifat narxi olinmaydi, `tests/test_prices.py`).
+  Video sifati: `models.resolution_for(spec, res)` (omni, seedance, `estimates.video` — bitta qoida). Rasm narxi so'rov
+  o'lchami bo'yicha (`openai_images.size_for`, `gemini.IMAGE_SIZE`). Yangi narx — manbasi bilan `ARCHITECTURE.md` §5 ga. `estimates.py` — pullik endpoint oldidan taxmin:
   `Item` lar → `estimates.gate(items, approved_usd, dry_run)` (yetmasa 409 `cost_approval_required`),
   `jobs.start(..., **estimates.job_extra(est, approved))`, natijada `jobs.cost_summary(job_id)`. Yangi pullik
   endpoint qo'shilsa — so'rov modeli `CostApproval` dan meros oladi va gate'dan o'tadi.
@@ -48,10 +51,14 @@
 - Testda kalit qo'yilsa, pullik endpointga `approved_usd` bering (aks holda 409).
 - Lokal (sessiya): `/home/claude/.venv-acs/bin/python -m pytest -q`.
 - Veb: `cd web && npx tsc --noEmit && npx next build` → `web/out`.
+- Reliz: `publish.yml` tegni `scripts/check_release_version.py` bilan tekshiradi (teg = `__version__`, `dev` emas);
+  `workflow_dispatch` faqat yig'adi. `tests/test_release.py`.
 - Paket: `ACS_REQUIRE_WEB=1 python -m build` (web/out wheel'ga `hatch_build.py` orqali kiradi); toza sinov:
   yangi venv'ga wheel o'rnatib `python scripts/smoke.py`. CI: `.github/workflows/tests.yml`, reliz: `publish.yml`.
 
 ## Hujjatlar
+- README'larda nisbiy yo'l yo'q (PyPI): rasmlar `raw.githubusercontent.com/…/main/…` (SVG `?sanitize=true`),
+  havolalar `github.com/…/blob|tree/main/…` — `tests/test_docs.py` ularni repo fayllariga qaytarib tekshiradi.
 - `README.md` (uz), `README.en.md`, `CHANGELOG.md`, `SECURITY.md`, `docs/RELEASE.md` (PyPI, APK),
   `docs/REAL_KEYS_TEST.md` (pullik sinovlar narxi), `docs/video/BRIEF.md` (faqat o'lchangan raqamlar). Skrinshotlar:
   `docs/video/screenshots/` (1920×1080, `tests/test_docs.py` tekshiradi).
@@ -59,5 +66,6 @@
 ## Foydalanuvchi kompyuteri bilan sinxron
 - Loyiha: `C:\my_project\mantajor\ai-content-studio`. U yerdagi `.git` ga masofadan yozib bo'lmaydi.
 - Har bosqich oxirida: o'zgargan fayllar to'g'ridan-to'g'ri yoziladi + `.sync\v0.3.bundle` va `.sync\git-sync.bat`.
-  Foydalanuvchi bat'ni ishga tushiradi: u `v0.3` branch'ini bundle'dan oladi va index'ni tekislaydi (ishchi fayllarga tegmaydi).
+  Foydalanuvchi bat'ni ishga tushiradi: u `v0.3` branch'ini bundle'dan oladi va index'ni tekislaydi (ishchi fayllarga tegmaydi),
+  diskda yo'q `.github\` fayllarini commit'dan tiklaydi (`.github\workflows` ga masofadan yozib bo'lmaydi).
 - `backend\.env`, `backend\storage`, `.venv`, `node_modules` ga tegilmaydi.

@@ -4,10 +4,10 @@
 chizadi, diktor ovozini yozadi, FFmpeg filmni o'tishlar, musiqa va subtitr bilan montaj qiladi, so'ng YouTube va
 Instagram'ga joylaysiz. Multfilm, ertak, ta'limiy va qisqa (Shorts/Reels) videolar uchun.
 
-[English README](README.en.md) · [O'zgarishlar](CHANGELOG.md) · [Xavfsizlik](SECURITY.md) · MIT litsenziya
+[English README](https://github.com/Abror5555/ai-content-studio/blob/main/README.en.md) · [O'zgarishlar](https://github.com/Abror5555/ai-content-studio/blob/main/CHANGELOG.md) · [Xavfsizlik](https://github.com/Abror5555/ai-content-studio/blob/main/SECURITY.md) · MIT litsenziya
 
 <p align="center">
-  <img src="docs/images/pipeline.svg" alt="Qanday ishlaydi: g'oya → ssenariy → rasm, ovoz, video → montaj → joylash" width="100%">
+  <img src="https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/images/pipeline.svg?sanitize=true" alt="Qanday ishlaydi: g'oya → ssenariy → rasm, ovoz, video → montaj → joylash" width="100%">
 </p>
 
 ## O'rnatish
@@ -43,14 +43,14 @@ Quyidagi rasmlar ilovaning o'zidan, **demo rejimda** olingan (kalitsiz: rasm va 
 
 | | |
 |---|---|
-| ![Bosh sahifa](docs/video/screenshots/01-bosh-sahifa.png) | ![Mavzu kiritish](docs/video/screenshots/02-studiya-mavzu.png) |
+| ![Bosh sahifa](https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/video/screenshots/01-bosh-sahifa.png) | ![Mavzu kiritish](https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/video/screenshots/02-studiya-mavzu.png) |
 | Bosh sahifa: loyihalar, fayllar, xizmatlar, vazifalar | Studiya: mavzu, ssenariy modeli, format, til |
-| ![Qahramonlar va sahnalar](docs/video/screenshots/03-qahramonlar-sahnalar.png) | ![Narx tasdig'i](docs/video/screenshots/04-narx-tasdigi.png) |
+| ![Qahramonlar va sahnalar](https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/video/screenshots/03-qahramonlar-sahnalar.png) | ![Narx tasdig'i](https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/video/screenshots/04-narx-tasdigi.png) |
 | Qahramon namunasi va sahnalar | Pullik ishdan oldin narx taxmini va tasdiq |
-| ![Tayyor film](docs/video/screenshots/05-tayyor-film.png) | ![Modellar](docs/video/screenshots/07-modellar.png) |
+| ![Tayyor film](https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/video/screenshots/05-tayyor-film.png) | ![Modellar](https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/video/screenshots/07-modellar.png) |
 | Tayyor film (subtitr videoga yozilgan) | Sozlamalar → Modellar: model, yopilish sanasi, narx |
 
-Telefon ko'rinishi va boshqa sahifalar: [docs/video/screenshots](docs/video/screenshots).
+Telefon ko'rinishi va boshqa sahifalar: [docs/video/screenshots](https://github.com/Abror5555/ai-content-studio/tree/main/docs/video/screenshots).
 
 ## Imkoniyatlar
 
@@ -109,7 +109,7 @@ hujjatlar bilan tekshirilgan sana ham shu yerda).
 3. Telefonda APK ni oching: Sozlamalar → backend manzili `http://<kompyuter IP>:8000` va o'sha token.
 
 APK GitHub Releases'da (imzolangan). Uydan tashqarida ishlatish uchun backend'ni VPS yoki tunnel orqali chiqaring;
-token majburiy. Batafsil: [SECURITY.md](SECURITY.md).
+token majburiy. Batafsil: [SECURITY.md](https://github.com/Abror5555/ai-content-studio/blob/main/SECURITY.md).
 
 ## v0.2 dan o'tish
 
@@ -138,11 +138,11 @@ ai-content-studio                                    # veb repo'dagi web/out dan
 
 Windows'da tayyor skriptlar: `scripts\setup-windows.bat`, `scripts\start-backend.bat` (`--reload` bilan), veb uchun
 `cd web && npm run dev`. Paket: `ACS_REQUIRE_WEB=1 python -m build`, toza sinov: `python scripts/smoke.py`.
-Arxitektura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), holat: [docs/PROGRESS.md](docs/PROGRESS.md),
-reliz: [docs/RELEASE.md](docs/RELEASE.md). API hujjati server ishlaganda: `http://127.0.0.1:8000/docs`.
+Arxitektura: [docs/ARCHITECTURE.md](https://github.com/Abror5555/ai-content-studio/blob/main/docs/ARCHITECTURE.md), holat: [docs/PROGRESS.md](https://github.com/Abror5555/ai-content-studio/blob/main/docs/PROGRESS.md),
+reliz: [docs/RELEASE.md](https://github.com/Abror5555/ai-content-studio/blob/main/docs/RELEASE.md). API hujjati server ishlaganda: `http://127.0.0.1:8000/docs`.
 
 ## Litsenziya
 
-MIT — [LICENSE](LICENSE). Subtitr shriftlari (Noto Sans) — SIL Open Font License 1.1
-([src/ai_content_studio/fonts/OFL.txt](src/ai_content_studio/fonts/OFL.txt)). Yaratilgan kontent va API'lardan
+MIT — [LICENSE](https://github.com/Abror5555/ai-content-studio/blob/main/LICENSE). Subtitr shriftlari (Noto Sans) — SIL Open Font License 1.1
+([src/ai_content_studio/fonts/OFL.txt](https://github.com/Abror5555/ai-content-studio/blob/main/src/ai_content_studio/fonts/OFL.txt)). Yaratilgan kontent va API'lardan
 foydalanish har bir provayderning shartlariga bo'ysunadi.

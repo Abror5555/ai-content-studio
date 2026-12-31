@@ -30,7 +30,20 @@ SOURCES = {
     "claude_fallback": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback",
     "seedance": "https://docs.byteplus.com/en/docs/ModelArk/seedance-2-6",
     "seedance_api": "https://docs.byteplus.com/en/docs/ModelArk/create-video-generation-task-api",
+    "seedance_pricing": "https://docs.byteplus.com/en/docs/ModelArk/1544106",
 }
+
+# Narx qoidasi: narx faqat reestrda aniq yozilgan sifat/o'lcham uchun hisoblanadi. Jadvalda yo'q sifat uchun boshqa
+# sifat narxi OLINMAYDI — costs.usage_cost "narxi noma'lum" qaytaradi va ilova tasdiq so'raydi.
+
+
+def resolution_for(spec: "ModelSpec", resolution: str | None) -> str:
+    """So'rovga aslida ketadigan sifat: model qo'llamasa 720p (yoki birinchisi). omni/seedance va narx taxmini
+    shu funksiyadan foydalanadi — taxmin aynan yuboriladigan sifat bo'yicha."""
+    supported = (spec.extra or {}).get("resolutions") or ["720p"]
+    if resolution in supported:
+        return resolution
+    return "720p" if "720p" in supported else supported[0]
 
 
 def _today() -> dt.date:
@@ -111,6 +124,14 @@ OPENAI_VOICES = ["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "on
 
 _tok = lambda i, o, **kw: {"kind": "tokens", "input_per_m": i, "output_per_m": o, **kw}  # noqa: E731
 
+_GPT_IMAGE_26_PRICE = {
+    "kind": "per_image", "source": "openai_images",
+    "per_quality": {
+        "1024x1024": {"low": 0.02469, "medium": 0.04347, "high": 0.05268, "xhigh": 0.09366, "max": 0.21072},
+        "1536x1024": {"low": 0.01992, "medium": 0.03396, "high": 0.04116, "xhigh": 0.07377, "max": 0.16464},
+    },
+    "note": "1536x864 va 864x1536 (16:9, 9:16) narxi rasmiy jadvalda yo'q",
+}
 _SEEDANCE_ASPECTS = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
 
 REGISTRY: list[ModelSpec] = [
@@ -141,23 +162,20 @@ REGISTRY: list[ModelSpec] = [
     ModelSpec("gemini-nano-banana-2.1", "image.gemini", "Nano Banana 2.1",
               note="14 tagacha namuna rasm, 4 tagacha qahramon bir xilligi.",
               price={"kind": "per_image", "per_image": {"1K": 0.0336, "2K": 0.0504, "4K": 0.113},
-                     "input_per_m": 1.50, "source": "gemini_pricing"},
+                     "input_per_m": 1.50, "source": "gemini_pricing",
+                     "note": "so'rovda imageSize berilmaydi — chiqish 1K"},
               extra={"max_refs": 14, "aspects": ["1:1", "9:16", "16:9", "3:4", "4:3"]}),
     ModelSpec("gemini-2.5-flash-image", "image.gemini", "Nano Banana (2.5 Flash Image)", status="deprecated",
               shutdown="2027-03-15", replacement="gemini-nano-banana-2.1",
               price={"kind": "per_image", "per_image": {"1K": 0.039}, "source": "gemini_pricing", "note": "taxminiy"}),
     # --- Rasm: OpenAI --------------------------------------------------------------------------------
+    # Narx o'lcham × sifat bo'yicha ($30/1M chiqish tokeni; rasmiy hisoblagich jadvali). Ilova 16:9 uchun 1536x864,
+    # 9:16 uchun 864x1536 so'raydi — bu o'lchamlar jadvalda yo'q, shuning uchun narxi "noma'lum" (tasdiq so'raladi).
     ModelSpec("gpt-image-2.6-flare", "image.openai", "GPT-Image-2.6 Flare", note="Tez, kundalik ish uchun.",
-              price={"kind": "per_image", "per_quality": {
-                  "square": {"low": 0.02472, "medium": 0.04347, "high": 0.05268, "xhigh": 0.09366, "max": 0.21072},
-                  "wide": {"low": 0.01992, "medium": 0.03396, "high": 0.04116, "xhigh": 0.07377, "max": 0.16464}},
-                  "source": "openai_images"},
+              price=_GPT_IMAGE_26_PRICE,
               extra={"sizes": {"1:1": "1024x1024", "16:9": "1536x864", "9:16": "864x1536"}, "edits": True}),
     ModelSpec("gpt-image-2.6-sunburst", "image.openai", "GPT-Image-2.6 Sunburst", note="Aniqroq, sekinroq.",
-              price={"kind": "per_image", "per_quality": {
-                  "square": {"low": 0.02472, "medium": 0.04347, "high": 0.05268, "xhigh": 0.09366, "max": 0.21072},
-                  "wide": {"low": 0.01992, "medium": 0.03396, "high": 0.04116, "xhigh": 0.07377, "max": 0.16464}},
-                  "source": "openai_images"},
+              price=_GPT_IMAGE_26_PRICE,
               extra={"sizes": {"1:1": "1024x1024", "16:9": "1536x864", "9:16": "864x1536"}, "edits": True}),
     ModelSpec("gpt-image-2", "image.openai", "GPT-Image-2", status="deprecated", shutdown="2027-02-10",
               replacement="gpt-image-2.6-flare"),
@@ -182,8 +200,11 @@ REGISTRY: list[ModelSpec] = [
     # --- Video: Gemini Omni --------------------------------------------------------------------------
     ModelSpec("gemini-omni-1.2-flash", "video.omni", "Gemini Omni 1.2 Flash",
               note="Interactions API; 3–15 s; 16:9 / 9:16; ovozni o'zi yaratadi; rasmdan video.",
-              price={"kind": "per_second", "per_second": {"720p": 0.07}, "source": "gemini_pricing",
-                     "note": "faqat 720p narxi tasdiqlangan; boshqa sifatlar uchun 720p narxi ishlatiladi"},
+              price={"kind": "per_second",
+                     "per_second": {"360p": 0.0232, "720p": 0.0695, "1080p": 0.1043, "4k": 0.2085},
+                     "source": "gemini_pricing",
+                     "note": "$12/1M video token: 360p 1 931, 720p 5 792, 1080p 8 688, 4k 17 376 token/s; "
+                             "1080p va 4k — kattalashtirilgan (upscale)"},
               extra={"api": "interactions", "min": 3, "max": 15, "aspects": ["16:9", "9:16"],
                      "resolutions": ["360p", "720p", "1080p", "4k"], "max_refs": 6}),
     ModelSpec("gemini-omni-1.1-flash", "video.omni", "Gemini Omni 1.1 Flash", status="shutdown",
@@ -193,19 +214,20 @@ REGISTRY: list[ModelSpec] = [
     # --- Video: Seedance (BytePlus) ------------------------------------------------------------------
     ModelSpec("dreamina-seedance-2-6-261215", "video.seedance", "Seedance 2.6",
               price={"kind": "video_tokens", "fps": 24, "per_m": {"720p": 11.70, "1080p": 12.80, "4k": 5.20},
-                     "source": "seedance", "note": "720p ≈ $0.25/s, 1080p ≈ $0.62/s"},
+                     "source": "seedance_pricing", "note": "720p ≈ $0.25/s, 1080p ≈ $0.62/s, 4k ≈ $1.01/s"},
               extra={"min": 4, "max": 30, "aspects": _SEEDANCE_ASPECTS, "resolutions": ["720p", "1080p", "4k"]}),
     ModelSpec("dreamina-seedance-2-5-260628", "video.seedance", "Seedance 2.5",
               price={"kind": "video_tokens", "fps": 24, "per_m": {"480p": 10.70, "720p": 10.70, "1080p": 11.70},
-                     "source": "seedance"},
+                     "source": "seedance_pricing", "note": "480p ≈ $0.10/s, 720p ≈ $0.23/s, 1080p ≈ $0.57/s"},
               extra={"min": 4, "max": 30, "aspects": _SEEDANCE_ASPECTS, "resolutions": ["480p", "720p", "1080p"]}),
     ModelSpec("dreamina-seedance-2-6-flash-261215", "video.seedance_flash", "Seedance 2.6 Flash",
-              price={"kind": "video_tokens", "fps": 24, "per_m": {"480p": 4.70, "720p": 4.70, "1080p": 8.20},
-                     "source": "seedance", "note": "720p ≈ $0.10/s (taxminiy)"},
+              price={"kind": "video_tokens", "fps": 24, "per_m": {"720p": 4.70, "1080p": 4.20},
+                     "source": "seedance_pricing",
+                     "note": "720p ≈ $0.10/s, 1080p ≈ $0.20/s; 480p narxi manbalarda bir xil emas — noma'lum"},
               extra={"min": 4, "max": 30, "aspects": _SEEDANCE_ASPECTS, "resolutions": ["480p", "720p", "1080p"]}),
     ModelSpec("dreamina-seedance-2-5-flash-261115", "video.seedance_flash", "Seedance 2.5 Flash",
-              price={"kind": "video_tokens", "fps": 24, "per_m": {"480p": 7.00, "720p": 7.00}, "source": "seedance",
-                     "note": "720p ≈ $0.15/s"},
+              price={"kind": "video_tokens", "fps": 24, "per_m": {"480p": 7.00, "720p": 7.00},
+                     "source": "seedance_pricing", "note": "480p ≈ $0.07/s, 720p ≈ $0.15/s"},
               extra={"min": 4, "max": 30, "aspects": _SEEDANCE_ASPECTS, "resolutions": ["480p", "720p"]}),
 ]
 

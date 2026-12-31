@@ -1,5 +1,9 @@
 # GitHub'da yangi Release chiqarilganda paketni PyPI'ga yuklaydi (Trusted Publishing, token kerak emas).
-# Bir martalik sozlash README'dagi "PyPI'ga chiqarish" bo'limida. Reliz Sizning qo'lingiz bilan chiqariladi.
+# Bir martalik sozlash docs/RELEASE.md da. Reliz Sizning qo'lingiz bilan chiqariladi.
+#
+# - release: teg (v0.3.0) __version__ ga teng bo'lmasa yoki versiyada "dev" bo'lsa — ish to'xtaydi, hech narsa
+#   yuklanmaydi (scripts/check_release_version.py).
+# - workflow_dispatch: faqat yig'ib tekshiradi (testlar, build, twine check). PyPI'ga YUKLAMAYDI.
 name: Publish to PyPI
 
 on:
@@ -12,6 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Reliz tegi = __version__ (dev emas)
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: python3 scripts/check_release_version.py "$TAG"
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -33,12 +42,19 @@ jobs:
         env:
           ACS_REQUIRE_WEB: "1"
       - run: python -m twine check --strict dist/*
+      - name: Yig'ilgan fayllar ham shu versiyada
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: python scripts/check_release_version.py "$TAG" --dist dist
       - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
 
   publish:
+    # Faqat Release hodisasida. Qo'lda ishga tushirish (workflow_dispatch) bu bosqichga yetmaydi.
+    if: github.event_name == 'release'
     needs: build
     runs-on: ubuntu-latest
     environment: pypi

@@ -16,8 +16,10 @@ from . import usage
 FALLBACK_SIZES = {"1:1": "1024x1024", "9:16": "1024x1536", "16:9": "1536x1024"}
 
 
-def size_for(spec: models.ModelSpec, aspect_ratio: str) -> str:
-    return (spec.extra.get("sizes") or FALLBACK_SIZES).get(aspect_ratio, "1024x1024")
+def size_for(spec: models.ModelSpec | None, aspect_ratio: str) -> str:
+    """So'rovdagi o'lcham. Narx taxmini ham shu o'lcham bo'yicha (reestr jadvalida bo'lmasa — noma'lum)."""
+    sizes = (spec.extra.get("sizes") if spec else None) or FALLBACK_SIZES
+    return sizes.get(aspect_ratio, "1024x1024")
 
 
 def build_request(spec: models.ModelSpec, prompt: str, *, aspect_ratio: str = "1:1", n: int = 1,
@@ -44,6 +46,5 @@ def generate(prompt: str, *, aspect_ratio: str = "1:1", n: int = 1, quality: str
         models.check_response("image.openai", spec.id, resp.status_code, resp.text)
         raise RuntimeError(f"OpenAI xatosi {resp.status_code}: {resp.text[:400]}")
     out = [base64.b64decode(item["b64_json"]) for item in resp.json()["data"]]
-    usage.record("openai", spec.id, images=len(out), quality=quality,
-                 shape="square" if aspect_ratio == "1:1" else "wide")
+    usage.record("openai", spec.id, images=len(out), quality=quality, size=body["size"])
     return out

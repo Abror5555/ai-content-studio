@@ -44,7 +44,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "build>=1.2", "twine>=6"]
+dev = ["pytest>=8", "build>=1.2", "twine>=6", "pyyaml>=6"]
 
 [project.scripts]
 ai-content-studio = "ai_content_studio.cli:main"

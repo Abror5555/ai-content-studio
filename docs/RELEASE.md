@@ -44,16 +44,20 @@ GitHub → repo → **Settings → Secrets and variables → Actions → New rep
 2. `main` ga qo'shing (PR orqali), testlar (`Tests` workflow) yashil bo'lsin.
 3. GitHub → **Releases → Draft a new release** → teg `v0.3.0` → **Publish release**.
 4. Avtomatik:
-   - `Publish to PyPI`: veb yig'iladi, testlar, `python -m build`, `twine check`, so'ng PyPI'ga yuklanadi
-     (`pypi` environment tasdig'idan keyin, agar yoqqan bo'lsangiz).
+   - `Publish to PyPI`: teg = `__version__` tekshiruvi, veb yig'iladi, testlar, `python -m build`, `twine check`,
+     so'ng PyPI'ga yuklanadi (`pypi` environment tasdig'idan keyin, agar yoqqan bo'lsangiz).
    - `Android APK`: imzolangan `ai-content-studio-0.3.0.apk` va uning `.sha256` fayli Release'ga biriktiriladi.
 5. Tekshiruv: toza kompyuterda `pip install ai-content-studio` → `ai-content-studio`.
 
 ## Eslatmalar
 
-- README rasmlari nisbiy yo'l bilan (`docs/video/screenshots/...`): GitHub'da ko'rinadi, PyPI sahifasida esa repo
-  ochiq bo'lmaguncha ko'rinmaydi. Repo ochiq bo'lgach, xohlasangiz ularni
-  `https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/...` ko'rinishiga o'tkazing.
+- README rasmlari va havolalari to'liq manzil bilan (`https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/...`,
+  `https://github.com/Abror5555/ai-content-studio/blob/main/...`) — PyPI sahifasida ham ishlaydi, lekin repo ochiq
+  bo'lgandan va fayllar `main` ga qo'shilgandan keyin ko'rinadi. Shungacha GitHub va PyPI'da rasmlar ochilmaydi.
+- `Publish to PyPI` relizda teg (`v0.3.0`) `__version__` ga teng bo'lmasa yoki versiyada `dev` (yoki `a`, `b`, `rc`)
+  bo'lsa to'xtaydi — hech narsa yuklanmaydi. Tekshiruv qo'lda: `python scripts/check_release_version.py v0.3.0`.
+- `Publish to PyPI` ni **Run workflow** (qo'lda) bilan ishga tushirish faqat yig'adi va tekshiradi (testlar, build,
+  `twine check`) — PyPI'ga yuklamaydi. Natija `dist` artifact bo'lib qoladi.
 
 - APK versiyasi tegdan olinadi: `v0.3.0` → versionName `0.3.0`, versionCode `300`.
 - APK telefonda backend'ga ulanadi: kompyuterda `.env` ga `APP_ACCESS_TOKEN` yozing (tokensiz tarmoqqa ochilmaydi) va

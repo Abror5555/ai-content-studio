@@ -50,7 +50,7 @@ Origin'dan POST 403, o'z Origin'i 200. Tokensiz `--host 0.0.0.0`: tarmoqdan 503,
 
 ## Testlar
 
-133 ta pytest testi, hammasi o'tdi (~108 s), kalitsiz va pulsiz:
+266 ta pytest testi, hammasi o'tdi (~99 s), kalitsiz va pulsiz:
 
 | Bo'lim | Fayl | Testlar |
 |---|---|---|
@@ -60,7 +60,9 @@ Origin'dan POST 403, o'z Origin'i 200. Tokensiz `--host 0.0.0.0`: tarmoqdan 503,
 | D. Davom ettirish | test_resume.py | 8 |
 | Yangi imkoniyatlar (qahramon, rasmdan video, narx) | test_features.py | 12 |
 | Poydevor (paket, CLI, FFmpeg, ma'lumotlar papkasi) | test_foundation.py | 22 |
-| API, studiya, hujjatlar | test_api.py, test_studio.py, test_docs.py | 16 |
+| Narx reestri (har model × har sifat/o'lcham) | test_prices.py | 119 |
+| Reliz himoyasi (teg = versiya) | test_release.py | 12 |
+| API, studiya, hujjatlar | test_api.py, test_studio.py, test_docs.py | 18 |
 
 Tarix skaneri: 12 commit, 304 fayl versiyasi — haqiqiy kalit yoki shaxsiy ma'lumot topilmadi (`docs/PROGRESS.md`).
 

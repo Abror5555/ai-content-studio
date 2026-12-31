@@ -24,7 +24,6 @@ def build_request(spec: models.ModelSpec, prompt: str, *, aspect_ratio: str = "1
                   refs: list[bytes] | None = None) -> dict:
     aspects = spec.extra.get("aspects") or ["16:9", "9:16"]
     lo, hi = int(spec.extra.get("min", 3)), int(spec.extra.get("max", 15))
-    resolutions = spec.extra.get("resolutions") or ["720p"]
     images = ([first_frame] if first_frame else []) + list(refs or [])[: int(spec.extra.get("max_refs", 6))]
     text = prompt
     if first_frame:
@@ -39,7 +38,7 @@ def build_request(spec: models.ModelSpec, prompt: str, *, aspect_ratio: str = "1
         "response_format": {
             "type": "video",
             "aspect_ratio": aspect_ratio if aspect_ratio in aspects else "16:9",
-            "resolution": resolution if resolution in resolutions else "720p",
+            "resolution": models.resolution_for(spec, resolution),
             "duration": f"{max(lo, min(hi, int(duration)))}s",
         },
     }

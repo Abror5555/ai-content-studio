@@ -40,13 +40,16 @@ boshlash" yoqilgan, subtitr videoga yoziladi. Demo loyihada bu 4 sahna, jami 36 
 | Variant (bitta format) | Video | Rasm (4 sahna + 1 namuna) | Ovoz | Jami |
 |---|---|---|---|---|
 | Faqat rasmlar (videosiz, kamera harakati) | — | $0.17 | <$0.01 | **$0.17** |
-| Gemini Omni 1.2 Flash, 720p | $2.52 | $0.17 | <$0.01 | **$2.69** |
+| Gemini Omni 1.2 Flash, 720p | $2.50 | $0.17 | <$0.01 | **$2.67** |
 | Seedance 2.6 Flash, 720p | $3.65 | $0.17 | <$0.01 | **$3.83** |
 | Seedance 2.6, 720p | $9.10 | $0.17 | <$0.01 | **$9.27** |
 
 Ssenariy (~$0.08) bunga qo'shiladi. 16:9 va 9:16 narxi bir xil; ikkala formatni alohida qilish — ikki baravar
-(masalan Omni bilan ~$5.4 + ssenariy). Tejamli yo'l: 16:9 ni yaratib, 9:16 uchun o'sha rasmlarni "Rasmlar" rejimida
+(masalan Omni bilan ~$5.3 + ssenariy). Tejamli yo'l: 16:9 ni yaratib, 9:16 uchun o'sha rasmlarni "Rasmlar" rejimida
 montaj qilish (~$0.17).
+
+Sahna rasmlarini OpenAI bilan chizish (16:9 → 1536x864, 9:16 → 864x1536) taxminda "narxi noma'lum" bo'lib chiqadi:
+bu o'lchamlar OpenAI narx jadvalida yo'q. Ilova tasdiq so'raydi; haqiqiy summani OpenAI kabinetidan ko'ring.
 
 Natijani `docs/video/cartoon-16x9.mp4` (va `cartoon-9x16.mp4`) deb saqlang; ilova ko'rsatgan "Sarflandi: $…"
 summasini `docs/video/BRIEF.md` ga yozing.
@@ -60,6 +63,6 @@ summasini `docs/video/BRIEF.md` ga yozing.
 
 ## Tavsiya etilgan tartib va umumiy summa
 
-1-bo'lim (~$1.15) → 2-bo'limdan bitta Omni varianti (~$2.77 ssenariy bilan) → natija yaxshi bo'lsa, ikkinchi format.
+1-bo'lim (~$1.15) → 2-bo'limdan bitta Omni varianti (~$2.75 ssenariy bilan) → natija yaxshi bo'lsa, ikkinchi format.
 **Hammasi bo'lib taxminan $4–7.** Biror bosqich kutilmagan xato bersa, to'xtating: xato matni va `GET /api/jobs/{id}/steps`
 natijasini yuboring — tayyor qadamlar qayta to'lanmasdan davom ettiriladi.

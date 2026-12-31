@@ -13,6 +13,7 @@ from ..config import get_settings
 from . import usage
 
 BASE = "https://generativelanguage.googleapis.com/v1beta"
+IMAGE_SIZE = "1K"  # so'rovda imageSize berilmaydi — standart chiqish 1K (narx shu kalit bo'yicha)
 
 
 def key() -> str:
@@ -64,6 +65,6 @@ def generate_image(prompt: str, *, aspect_ratio: str = "1:1", refs: list[bytes] 
                 images.append(base64.b64decode(inline["data"]))
     if not images:
         raise RuntimeError("Gemini rasm qaytarmadi (xavfsizlik filtri yoki prompt muammosi bo'lishi mumkin)")
-    usage.record("gemini", spec.id, images=len(images), size="1K",
+    usage.record("gemini", spec.id, images=len(images), size=IMAGE_SIZE,
                  input_tokens=(data.get("usageMetadata") or {}).get("promptTokenCount", 0))
     return images
