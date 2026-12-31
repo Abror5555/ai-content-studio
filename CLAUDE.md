@@ -51,6 +51,11 @@
 - Paket: `ACS_REQUIRE_WEB=1 python -m build` (web/out wheel'ga `hatch_build.py` orqali kiradi); toza sinov:
   yangi venv'ga wheel o'rnatib `python scripts/smoke.py`. CI: `.github/workflows/tests.yml`, reliz: `publish.yml`.
 
+## Hujjatlar
+- `README.md` (uz), `README.en.md`, `CHANGELOG.md`, `SECURITY.md`, `docs/RELEASE.md` (PyPI, APK),
+  `docs/REAL_KEYS_TEST.md` (pullik sinovlar narxi), `docs/video/BRIEF.md` (faqat o'lchangan raqamlar). Skrinshotlar:
+  `docs/video/screenshots/` (1920×1080, `tests/test_docs.py` tekshiradi).
+
 ## Foydalanuvchi kompyuteri bilan sinxron
 - Loyiha: `C:\my_project\mantajor\ai-content-studio`. U yerdagi `.git` ga masofadan yozib bo'lmaydi.
 - Har bosqich oxirida: o'zgargan fayllar to'g'ridan-to'g'ri yoziladi + `.sync\v0.3.bundle` va `.sync\git-sync.bat`.

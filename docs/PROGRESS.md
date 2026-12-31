@@ -13,8 +13,8 @@
 | 8. PyPI va CI | ✅ bajarildi (CI GitHub'da hali ishlamagan) | 126/126; wheel + toza venv smoke (Linux) | `hatch_build.py` (web/out → wheel), tests.yml, publish.yml, `scripts/smoke.py` |
 | 9. APK | ✅ tayyorlandi (yig'ib ko'rilmagan) | — | `android.yml`, imzo GitHub Secrets'dan, `docs/RELEASE.md` |
 | 10. Ochiq kod | — | — | |
-| 11. Video material | — | — | |
-| 12. Yakuniy | — | — | |
+| 11. Video material | ◐ qisman | — | `docs/video/BRIEF.md` (o'lchangan raqamlar), 9 skrinshot; multfilm — haqiqiy kalit va ruxsatingiz kerak |
+| 12. Yakuniy | ✅ | 133/133 | Bajarilganlik ro'yxati quyida, `docs/REAL_KEYS_TEST.md` (sinov ro'yxati va narx) |
 
 ## 1-bosqich tafsilotlari (2026-12-31)
 
@@ -181,6 +181,23 @@ O'lchovlar (konteyner: 2 CPU, 15 GB RAM; imageio-ffmpeg 9.0.2; sintetik 8 s lik 
   Windows foydalanuvchi yo'li) bilan tekshirildi. Topilgani: faqat testdagi soxta `sk-test-…`, `package-lock.json`
   dagi integrity xeshlari va i18n'dagi "key" so'zli yorliqlar. Haqiqiy kalit, telefon raqami yoki shaxsiy yo'l yo'q.
   Ochiq ma'lumot: commit muallifi (ism, email), GitHub nomi, `uz.abror.aicontentstudio` ilova ID'si.
+
+## Yakuniy tekshiruv (topshiriqdagi mezonlar)
+
+| Mezon | Holat | Dalil |
+|---|---|---|
+| 1. Toza Windows (Node/FFmpeg'siz): `pip install` + bitta buyruq | ◐ Linux'da tekshirildi; Windows'da hali yo'q | `scripts/smoke.py` toza venv'da OK; Windows smoke `tests.yml` da tayyor, GitHub'da ishga tushirilmagan; Windows FFmpeg binarida libass/x264 bor (konfiguratsiya satri) |
+| 2. Demo rejim: mavzudan filmgacha xatosiz | ✅ | smoke: 23,5 s 1080×1920 film; jonli UI sinovi; `test_studio.py` |
+| 3. A–D har biriga testlar, hammasi o'tadi | ✅ | A 24, B 37, C 14, D 8; jami 133/133 |
+| 4. Haqiqiy kalit bilan sinov ro'yxati va narxi | ✅ | `docs/REAL_KEYS_TEST.md`: 1-bo'lim ~$1.15, 36 s multfilm Omni bilan ~$2.69 |
+| Ochiq kod: LICENSE, README uz/en, CHANGELOG, SECURITY, CI | ✅ | repo ildizi, `.github/workflows/` |
+| Kalit/shaxsiy ma'lumot tekshiruvi (git tarixi) | ✅ | detect-secrets + regex, 12 commit, 304 blob, topilmadi |
+| Imzolangan APK | ◐ workflow tayyor, yig'ilmagan | `android.yml`, `docs/RELEASE.md`; keystore'ni Siz yaratasiz |
+| PyPI | ◐ tayyor, chiqarilmagan | Sizning ruxsatingiz bilan Release orqali |
+| Video material: multfilm 16:9 / 9:16 | ✗ hali yo'q | haqiqiy kalit va ruxsatingiz kerak |
+
+Ruxsatsiz qilinmagan: repo ochiq qilinmadi, `main` ga qo'shilmadi, push qilinmadi, PyPI'ga chiqarilmadi, pullik API
+so'rovi yuborilmadi, git tarixi qayta yozilmadi.
 
 ## Sinalmagan narsalar
 
