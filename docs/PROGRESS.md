@@ -163,6 +163,25 @@ O'lchovlar (konteyner: 2 CPU, 15 GB RAM; imageio-ffmpeg 9.0.2; sintetik 8 s lik 
 - **Sinalmagan:** APK yig'ilishi. Konteynerda Gradle va Maven Central serverlari tarmoq sozlamalarida yopiq, shuning
   uchun `assembleRelease` bu yerda ishga tushirilmadi. Birinchi sinov — GitHub'da qo'lda "Run workflow".
 
+## 10-bosqich tafsilotlari (2026-12-31)
+
+- `README.md` (o'zbekcha) va `README.en.md`: o'rnatish (`pip install` + bitta buyruq), ma'lumotlar papkasi, kalitlar,
+  cheklovlar, telefon/tarmoq (token), v0.2 dan o'tish, ishlab chiqish. Eskirgan ko'rsatmalar (requirements.txt,
+  backend/, Veo, Seedance 2.5) olib tashlandi — `tests/test_docs.py` tekshiradi.
+- `CHANGELOG.md` (0.3.0), `SECURITY.md` (xabar berish yo'li, himoya qanday ishlaydi, Windows'da `chmod` cheklovi).
+- SVG chizmalar (`banner.svg`, `ui-desktop.svg`, `ui-mobile.svg` — soxta interfeys rasmlari) o'chirildi;
+  `pipeline.svg` diagramma sifatida qoldi va yangilandi (Veo → Omni/Seedance). O'rniga ilovaning o'zidan olingan
+  `docs/video/screenshots/` — 8 ta 1920×1080 (o'zbekcha UI, demo rejim, kalit ko'rinmaydi) + 1 ta telefon (412×915 @2x).
+- Skrinshot paytida topilgan xatolar tuzatildi: telefon ekranida bosh sahifa, studiya va video sahifalari gorizontal
+  toshib ketardi (grid `minmax(0, 1fr)`, `min-width: 0`) — 9 sahifa 412 px da tekshirildi, toshish yo'q; server tez qayta
+  yoqilganda port TIME_WAIT sababli "band" deyilardi (Linux/macOS: `SO_REUSEADDR`).
+- **Tarix skaneri:** gitleaks binarini yuklab bo'lmadi (GitHub API bu sessiyada yopiq). O'rniga butun tarix (12 commit,
+  barcha branch/teg, 304 blob, 29 tasi binar — o'tkazildi) har bir fayl versiyasi `detect-secrets` 1.5.0 va qo'shimcha
+  regex'lar (Anthropic/OpenAI/Google/AWS/GitHub kalitlari, OAuth token, private key, JWT, telefon raqami, email,
+  Windows foydalanuvchi yo'li) bilan tekshirildi. Topilgani: faqat testdagi soxta `sk-test-…`, `package-lock.json`
+  dagi integrity xeshlari va i18n'dagi "key" so'zli yorliqlar. Haqiqiy kalit, telefon raqami yoki shaxsiy yo'l yo'q.
+  Ochiq ma'lumot: commit muallifi (ism, email), GitHub nomi, `uz.abror.aicontentstudio` ilova ID'si.
+
 ## Sinalmagan narsalar
 
 - Haqiqiy kalitlar bilan hech bir provayder hali sinalmagan (so'rov formatlari hujjat va mock bo'yicha).

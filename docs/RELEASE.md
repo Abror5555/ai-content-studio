@@ -51,6 +51,10 @@ GitHub → repo → **Settings → Secrets and variables → Actions → New rep
 
 ## Eslatmalar
 
+- README rasmlari nisbiy yo'l bilan (`docs/video/screenshots/...`): GitHub'da ko'rinadi, PyPI sahifasida esa repo
+  ochiq bo'lmaguncha ko'rinmaydi. Repo ochiq bo'lgach, xohlasangiz ularni
+  `https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/...` ko'rinishiga o'tkazing.
+
 - APK versiyasi tegdan olinadi: `v0.3.0` → versionName `0.3.0`, versionCode `300`.
 - APK telefonda backend'ga ulanadi: kompyuterda `.env` ga `APP_ACCESS_TOKEN` yozing (tokensiz tarmoqqa ochilmaydi) va
   `ai-content-studio --host 0.0.0.0` ni ishga tushiring; ilovada Sozlamalar → backend manzili

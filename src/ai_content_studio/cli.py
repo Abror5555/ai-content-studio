@@ -37,6 +37,10 @@ def is_loopback(host: str) -> bool:
 def port_free(host: str, port: int) -> bool:
     family = socket.AF_INET6 if ":" in host else socket.AF_INET
     with socket.socket(family, socket.SOCK_STREAM) as s:
+        if os.name != "nt":
+            # Yaqinda yopilgan server ulanishlari (TIME_WAIT) portni "band" ko'rsatmasin — uvicorn ham shunday bog'lanadi.
+            # Tinglayotgan boshqa jarayon bo'lsa bind baribir xato beradi. Windows'da bu bayroq boshqacha ishlaydi.
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             s.bind((host, port))
         except OSError:
