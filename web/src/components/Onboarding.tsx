@@ -90,11 +90,11 @@ export default function Onboarding() {
           )}
           <ErrorBox error={error} />
           <div className="wizard-actions">
-            {step > 1 && <button className="ghost" onClick={() => setStep(step - 1)}>{t.common.back}</button>}
+            {step > 1 && <button className="ghost back" onClick={() => setStep(step - 1)}>{t.common.back}</button>}
             <span className="spacer" />
             {step < TOTAL && (
               <>
-                <button className="ghost" onClick={() => finish()}>{t.onboarding.continueDemo}</button>
+                <button className="ghost demo" onClick={() => finish()}>{t.onboarding.continueDemo}</button>
                 <button className="primary" onClick={() => setStep(step + 1)}>{step === 1 ? t.onboarding.start : t.common.next} <Icon name="arrowRight" size={16} /></button>
               </>
             )}

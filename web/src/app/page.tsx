@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Icon from "@/components/Icon";
 import { AssetGrid, Card, ErrorBox, errorText } from "@/components/ui";
-import { api, type Job, mediaUrl, type ProjectSummary } from "@/lib/api";
+import { api, type Job, mediaUrl, post, type ProjectSummary, usd } from "@/lib/api";
 import { useAssets } from "@/lib/hooks";
 import { fmt, useApp } from "@/lib/i18n";
 import { useStatus } from "@/lib/status";
 
 const PROVIDER_LABELS: Record<string, string> = {
-  claude: "Claude", openai: "ChatGPT / OpenAI", gemini: "Gemini", veo: "Veo", seedance: "Seedance (BytePlus)",
+  claude: "Claude", openai: "ChatGPT / OpenAI", gemini: "Gemini", omni: "Gemini Omni", seedance: "Seedance (BytePlus)",
   youtube: "YouTube", instagram: "Instagram",
 };
 
@@ -113,7 +113,14 @@ export default function Dashboard() {
                   <li key={j.id}>
                     <span className={`dot ${j.status}`} /> <b>{j.title || j.kind}</b>{" "}
                     <span className="muted">{Math.round(j.progress * 100)}%</span>
+                    {j.cost_spent_usd ? <span className="muted"> · {usd(j.cost_spent_usd)}</span> : null}
                     {j.error && <span className="error-inline"> {j.error}</span>}
+                    {(j.status === "interrupted" || j.status === "error") && j.resumable && (
+                      <button className="ghost sm" onClick={() => post(`/api/jobs/${j.id}/resume`, {}).then(() =>
+                        api<{ jobs: Job[] }>("/api/jobs").then((d) => setJobs(d.jobs))).catch(() => {})}>
+                        <Icon name="play" size={13} /> {t.jobs.resume}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>

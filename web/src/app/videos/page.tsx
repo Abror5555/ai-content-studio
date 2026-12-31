@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Icon from "@/components/Icon";
 import {
-  AssetView, Card, ContentLanguageSelect, ErrorBox, errorText, Field, JobBar, PageHeader, TextModelSelect, useTextProvider,
+  AssetView, Card, ContentLanguageSelect, CostLine, ErrorBox, errorText, Field, JobBar, PageHeader, TextModelSelect, useTextProvider,
 } from "@/components/ui";
-import { api, type Asset, type Job, post, type VideoProviderId, type VideoProviderInfo, waitForJob } from "@/lib/api";
+import { api, type Asset, type Job, paidPost, type VideoProviderId, type VideoProviderInfo, waitForJob } from "@/lib/api";
 import { fmt, useApp } from "@/lib/i18n";
 
 export default function VideosPage() {
@@ -43,18 +43,19 @@ export default function VideosPage() {
   }, [info]);
 
   const busy = job?.status === "queued" || job?.status === "running";
-  const durations = info ? Array.from({ length: info.max - info.min + 1 }, (_, i) => info.min + i).filter((d) => info.id === "veo" ? d % 2 === 0 : true) : [8];
+  const durations = info ? Array.from({ length: info.max - info.min + 1 }, (_, i) => info.min + i) : [8];
 
   async function run() {
     setError("");
     setResult(null);
     try {
-      const r = await post<{ job: Job }>("/api/videos/generate", {
+      const r = await paidPost<{ job: Job }>("/api/videos/generate", {
         prompt, provider, aspect_ratio: aspect, duration_seconds: duration, resolution, negative_prompt: negative,
         enhance, content_language: lang, text_provider: textProvider,
       });
       setJob(r.job);
       const done = await waitForJob(r.job.id, setJob, 4000);
+      if (done.status === "error") setError(done.error || t.common.error);
       if (done.status === "done") {
         setResult(done.result.asset);
         setDemo(Boolean(done.result.demo));
@@ -115,6 +116,7 @@ export default function VideosPage() {
         </button>
         <ErrorBox error={error} />
         <JobBar job={job} />
+        {job?.status === "done" && <CostLine cost={job.result?.cost} />}
       </Card>
       {result && (
         <>

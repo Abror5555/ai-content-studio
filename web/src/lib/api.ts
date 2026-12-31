@@ -16,19 +16,62 @@ export interface Asset {
   meta: Record<string, unknown>;
 }
 
+export interface CostSummary {
+  estimated_usd: number | null;
+  approved_usd: number | null;
+  spent_usd: number;
+  by_kind: Record<string, number>;
+  paid_calls: number;
+  unknown_price_calls: number;
+}
+
 export interface Job {
   id: string;
   kind: string;
   title: string;
-  status: "queued" | "running" | "done" | "error";
+  status: "queued" | "running" | "done" | "error" | "interrupted";
   progress: number;
   message: string;
   result: any;
   error: string | null;
+  error_code?: string | null;
+  cost_estimate_usd?: number | null;
+  cost_spent_usd?: number;
+  resumable?: boolean;
+  attempts?: number;
+  created_at?: number;
+}
+
+export interface EstimateItem {
+  key: string;
+  kind: "text" | "image" | "voice" | "video";
+  label: string;
+  provider: string;
+  model: string;
+  usd: number;
+  known: boolean;
+  demo: boolean;
+}
+
+export interface CostEstimate {
+  total_usd: number;
+  by_kind: Record<string, number>;
+  items: EstimateItem[];
+  paid_items: number;
+  demo_items: number;
+  unknown_price_items: number;
+  needs_approval: boolean;
+  note: string;
 }
 
 export type TextProvider = "claude" | "openai" | "gemini";
-export type VideoProviderId = "veo" | "seedance_flash" | "seedance";
+export type VideoProviderId = "omni" | "seedance_flash" | "seedance";
+
+export interface Character {
+  name: string;
+  description: string;
+  ref_asset_id: string | null;
+}
 
 export interface StudioScene {
   id: string;
@@ -41,6 +84,7 @@ export interface StudioScene {
   narration: string;
   on_screen_text: string;
   transition: string;
+  characters: string[];
   image_asset_id: string | null;
   audio_asset_id: string | null;
   video_asset_id: string | null;
@@ -53,7 +97,7 @@ export interface Project {
   description: string;
   tags: string[];
   style_guide: string;
-  characters: { name: string; description: string }[];
+  characters: Character[];
   demo: boolean;
   settings: {
     provider: TextProvider; format: "short" | "long"; target_seconds: number; content_language: string;
@@ -99,10 +143,18 @@ export interface SetupStatus {
 
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  /** `detail` — backend javobidagi `detail` (obyekt bo'lishi mumkin: {code, message, estimate}) */
+  constructor(public status: number, message: string, public detail: any = null) {
     super(message);
   }
+
+  get code(): string | undefined {
+    return this.detail && typeof this.detail === "object" ? this.detail.code : undefined;
+  }
 }
+
+/** Foydalanuvchi narx oynasida "Bekor qilish" ni bosdi. */
+export const CANCELLED = "cancelled";
 
 function base(): string {
   return loadSettings().backendUrl.replace(/\/$/, "");
@@ -125,13 +177,50 @@ export async function api<T = any>(path: string, init: RequestInit = {}): Promis
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const detail = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail ?? data);
-    throw new ApiError(res.status, detail);
+    const d = data.detail;
+    const message = typeof d === "string" ? d : d && typeof d.message === "string" ? d.message : JSON.stringify(d ?? data);
+    throw new ApiError(res.status, message, d ?? null);
   }
   return data as T;
 }
 
 export const post = <T = any>(path: string, body: unknown) => api<T>(path, { method: "POST", body: JSON.stringify(body) });
+
+// --- pullik ish: narx taxmini va tasdiq ------------------------------------------------------------
+
+type Confirmer = (estimate: CostEstimate) => Promise<boolean>;
+let confirmer: Confirmer | null = null;
+
+/** CostDialog (Shell ichida) o'zini shu yerga ro'yxatdan o'tkazadi. */
+export function setCostConfirmer(fn: Confirmer | null): void {
+  confirmer = fn;
+}
+
+/**
+ * Pullik so'rov: server 409 `cost_approval_required` qaytarsa, narx oynasi ochiladi va tasdiqlansa so'rov
+ * `approved_usd` bilan qayta yuboriladi. Bekor qilinsa `ApiError(0, CANCELLED)`.
+ */
+export async function paidPost<T = any>(path: string, body: Record<string, unknown>): Promise<T> {
+  try {
+    return await post<T>(path, body);
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.code !== "cost_approval_required") throw e;
+    const estimate = e.detail.estimate as CostEstimate;
+    const ok = confirmer ? await confirmer(estimate) : window.confirm(e.message);
+    if (!ok) throw new ApiError(-1, CANCELLED, { code: CANCELLED });
+    return post<T>(path, { ...body, approved_usd: estimate.total_usd });
+  }
+}
+
+/** Faqat taxmin (hech narsa boshlanmaydi). */
+export async function estimate(path: string, body: Record<string, unknown>): Promise<CostEstimate> {
+  return (await post<{ estimate: CostEstimate }>(path, { ...body, dry_run: true })).estimate;
+}
+
+export function usd(v: number | null | undefined): string {
+  const n = Number(v || 0);
+  return n > 0 && n < 0.01 ? "<$0.01" : `$${n.toFixed(2)}`;
+}
 
 export async function uploadFile(file: File): Promise<Asset> {
   const fd = new FormData();
@@ -143,7 +232,7 @@ export async function waitForJob(id: string, onUpdate?: (j: Job) => void, interv
   for (;;) {
     const job = await api<Job>(`/api/jobs/${id}`);
     onUpdate?.(job);
-    if (job.status === "done" || job.status === "error") return job;
+    if (job.status === "done" || job.status === "error" || job.status === "interrupted") return job;
     await new Promise((r) => setTimeout(r, intervalMs));
   }
 }

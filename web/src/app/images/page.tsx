@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AssetGrid, Card, ContentLanguageSelect, ErrorBox, errorText, Field, PageHeader, TextModelSelect, useTextProvider } from "@/components/ui";
-import { type Asset, post } from "@/lib/api";
+import { type Asset, paidPost } from "@/lib/api";
 import { useApp } from "@/lib/i18n";
 
 export default function ImagesPage() {
@@ -28,7 +28,7 @@ export default function ImagesPage() {
     setBusy(true);
     setError("");
     try {
-      const r = await post<{ prompt: string; assets: Asset[]; demo?: boolean }>("/api/images/generate", {
+      const r = await paidPost<{ prompt: string; assets: Asset[]; demo?: boolean }>("/api/images/generate", {
         prompt, provider, aspect_ratio: aspect, n, enhance, content_language: lang, style, text_provider: textProvider,
       });
       setDemo(Boolean(r.demo));

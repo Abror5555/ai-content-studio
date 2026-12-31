@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AssetView, Card, ContentLanguageSelect, ErrorBox, errorText, Field, JobBar, PageHeader, TextModelSelect, useTextProvider } from "@/components/ui";
-import { api, type Job, post, waitForJob } from "@/lib/api";
+import { api, type Job, paidPost, post, waitForJob } from "@/lib/api";
 import { useAssets } from "@/lib/hooks";
 import { useApp } from "@/lib/i18n";
 import { openExternal } from "@/lib/open";
@@ -62,7 +62,7 @@ export default function PublishPage() {
     setBusy(true);
     setError("");
     try {
-      const m = await post<{ title: string; description: string; tags: string[]; instagram_caption: string }>("/api/metadata", {
+      const m = await paidPost<{ title: string; description: string; tags: string[]; instagram_caption: string }>("/api/metadata", {
         summary: summary || asset?.prompt || "", content_language: lang, platform: "youtube", provider: textProvider,
       });
       setTitle(m.title);

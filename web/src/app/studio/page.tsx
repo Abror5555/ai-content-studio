@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Icon from "@/components/Icon";
-import { Card, ContentLanguageSelect, ErrorBox, errorText, Field, JobBar } from "@/components/ui";
+import { Card, ContentLanguageSelect, CostLine, ErrorBox, errorText, Field, JobBar } from "@/components/ui";
 import {
-  api, type Asset, type Job, mediaUrl, post, type Project, type ProjectSummary, type StudioScene,
-  type TextProvider, uploadFile, type VideoProviderInfo, waitForJob,
+  api, type Asset, type Character, type CostEstimate, estimate, type Job, mediaUrl, paidPost, type Project,
+  type ProjectSummary, type StudioScene, type TextProvider, uploadFile, usd, type VideoProviderId,
+  type VideoProviderInfo, waitForJob,
 } from "@/lib/api";
 import { useAssets } from "@/lib/hooks";
 import { fmt, useApp } from "@/lib/i18n";
@@ -85,12 +86,13 @@ export default function StudioPage() {
   async function writeScript() {
     setError("");
     try {
-      const r = await post<{ job: Job }>("/api/studio/script", {
+      const r = await paidPost<{ job: Job }>("/api/studio/script", {
         topic, provider, format, target_seconds: length, content_language: lang, audience, genre, style,
         max_scene_seconds: format === "short" ? 6 : 10,
       });
       setScriptJob(r.job);
       const done = await waitForJob(r.job.id, setScriptJob, 2500);
+      if (done.status === "error") setError(done.error || t.common.error);
       if (done.status === "done") {
         setProject(done.result.project);
         window.localStorage.setItem(LAST_KEY, done.result.project.id);
@@ -202,6 +204,7 @@ function ProjectView({ initial, onChanged, onDeleted }: { initial: Project; onCh
   const { t } = useApp();
   const [project, setProject] = useState<Project>(initial);
   const [scenes, setScenes] = useState<StudioScene[]>(initial.scenes);
+  const [characters, setCharacters] = useState<Character[]>(initial.characters || []);
   const [title, setTitle] = useState(initial.title);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState<Busy>({});
@@ -215,10 +218,13 @@ function ProjectView({ initial, onChanged, onDeleted }: { initial: Project; onCh
   // ishlab chiqarish sozlamalari
   const [mode, setMode] = useState<"auto" | "manual">("auto");
   const [imageProvider, setImageProvider] = useState<"gemini" | "openai">("gemini");
-  const [voiceProvider, setVoiceProvider] = useState<"openai" | "gemini" | "none">("openai");
+  const [voiceProvider, setVoiceProvider] = useState<"openai" | "gemini" | "none">("gemini");
   const [voice, setVoice] = useState("");
   const [voiceStyle, setVoiceStyle] = useState("");
-  const [videoProvider, setVideoProvider] = useState<"none" | "veo" | "seedance_flash" | "seedance">("none");
+  const [videoProvider, setVideoProvider] = useState<"none" | VideoProviderId>("none");
+  const [imageToVideo, setImageToVideo] = useState(true);
+  const [characterRefs, setCharacterRefs] = useState(true);
+  const [price, setPrice] = useState<CostEstimate | null>(null);
   const [resolution, setResolution] = useState("720p");
   const [music, setMusic] = useState("");
   const [musicVolume, setMusicVolume] = useState(0.18);
@@ -232,13 +238,14 @@ function ProjectView({ initial, onChanged, onDeleted }: { initial: Project; onCh
     api<{ providers: VideoProviderInfo[] }>("/api/video-providers").then((d) => setVideoProviders(d.providers)).catch(() => {});
     api<{ voices: Record<string, string[]>; default: Record<string, string> }>("/api/tts/voices").then((d) => {
       setVoices(d.voices);
-      setVoice(d.default.openai);
+      setVoice(d.default.gemini ?? d.voices.gemini?.[0] ?? "");
     }).catch(() => {});
   }, []);
 
   function apply(p: Project) {
     setProject(p);
     setScenes(p.scenes);
+    setCharacters(p.characters || []);
     setTitle(p.title);
     setAssets(p.assets || {});
     setDirty(false);
@@ -249,11 +256,16 @@ function ProjectView({ initial, onChanged, onDeleted }: { initial: Project; onCh
     setDirty(true);
   }
 
-  async function save(nextScenes = scenes): Promise<Project | null> {
+  function editCharacter(i: number, patch: Partial<Character>) {
+    setCharacters((prev) => prev.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+    setDirty(true);
+  }
+
+  async function save(nextScenes = scenes, nextChars = characters): Promise<Project | null> {
     setError("");
     try {
       const p = await api<Project>(`/api/studio/projects/${project.id}`, {
-        method: "PUT", body: JSON.stringify({ title, scenes: nextScenes }),
+        method: "PUT", body: JSON.stringify({ title, scenes: nextScenes, characters: nextChars.filter((c) => c.name.trim()) }),
       });
       apply(p);
       onChanged();
@@ -271,9 +283,9 @@ function ProjectView({ initial, onChanged, onDeleted }: { initial: Project; onCh
     if (dirty && !(await save())) return;
     setBusy((b) => ({ ...b, [sc.id]: what }));
     try {
-      const r = await post<{ job: Job }>(`/api/studio/projects/${project.id}/scenes/${sc.id}/${what}`, {
-        image_provider: imageProvider, voice_provider: voiceProvider === "none" ? "openai" : voiceProvider, voice, voice_style: voiceStyle,
-        video_provider: videoProvider === "none" ? "seedance_flash" : videoProvider, resolution,
+      const r = await paidPost<{ job: Job }>(`/api/studio/projects/${project.id}/scenes/${sc.id}/${what}`, {
+        image_provider: imageProvider, voice_provider: voiceProvider === "none" ? "gemini" : voiceProvider, voice, voice_style: voiceStyle,
+        video_provider: videoProvider === "none" ? "seedance_flash" : videoProvider, resolution, image_to_video: imageToVideo,
       });
       const done = await waitForJob(r.job.id, undefined, 2000);
       if (done.status === "error") setError(done.error || t.common.error);
@@ -283,6 +295,38 @@ function ProjectView({ initial, onChanged, onDeleted }: { initial: Project; onCh
     } finally {
       setBusy((b) => { const n = { ...b }; delete n[sc.id]; return n; });
     }
+  }
+
+  async function characterRef(i: number) {
+    setError("");
+    if (dirty && !(await save())) return;
+    setBusy((b) => ({ ...b, [`char-${i}`]: "image" }));
+    try {
+      const r = await paidPost<{ job: Job }>(`/api/studio/projects/${project.id}/characters/${i}/ref`, { image_provider: imageProvider });
+      const done = await waitForJob(r.job.id, undefined, 2000);
+      if (done.status === "error") setError(done.error || t.common.error);
+      else apply(done.result.project);
+    } catch (e) {
+      setError(errorText(e, t.common.backendOffline));
+    } finally {
+      setBusy((b) => { const n = { ...b }; delete n[`char-${i}`]; return n; });
+    }
+  }
+
+  async function uploadRef(i: number, file: File) {
+    setError("");
+    try {
+      const a = await uploadFile(file);
+      setAssets((m) => ({ ...m, [a.id]: a }));
+      await save(scenes, characters.map((c, j) => (j === i ? { ...c, ref_asset_id: a.id } : c)));
+    } catch (e) {
+      setError(errorText(e, t.common.backendOffline));
+    }
+  }
+
+  function toggleSceneCharacter(i: number, name: string) {
+    const cur = scenes[i].characters || [];
+    edit(i, { characters: cur.includes(name) ? cur.filter((n) => n !== name) : [...cur, name] });
   }
 
   async function uploadTo(i: number, file: File, kind: "visual" | "voice") {
@@ -303,7 +347,8 @@ function ProjectView({ initial, onChanged, onDeleted }: { initial: Project; onCh
   function addScene() {
     const blank: StudioScene = {
       id: "", index: scenes.length, duration_seconds: 6, location: "", mood: "", image_prompt: "", video_prompt: "",
-      narration: "", on_screen_text: "", transition: "cut", image_asset_id: null, audio_asset_id: null, video_asset_id: null,
+      narration: "", on_screen_text: "", transition: "cut", characters: [], image_asset_id: null, audio_asset_id: null,
+      video_asset_id: null,
     };
     setScenes([...scenes, blank]);
     setDirty(true);
@@ -325,17 +370,36 @@ function ProjectView({ initial, onChanged, onDeleted }: { initial: Project; onCh
   const producing = prodJob?.status === "queued" || prodJob?.status === "running";
   const output = project.output_asset_id ? assets[project.output_asset_id] : null;
 
+  function produceBody() {
+    return {
+      mode, image_provider: imageProvider, voice_provider: voiceProvider, voice, voice_style: voiceStyle,
+      video_provider: mode === "auto" ? videoProvider : "none", resolution, burn_subtitles: burn,
+      music_asset_id: music || null, music_volume: musicVolume, regenerate, image_to_video: imageToVideo,
+      character_refs: characterRefs,
+    };
+  }
+
+  useEffect(() => setPrice(null), [mode, imageProvider, voiceProvider, videoProvider, resolution, regenerate, imageToVideo,
+    characterRefs, scenes, characters]);
+
+  async function checkPrice() {
+    setError("");
+    if (dirty && !(await save())) return;
+    try {
+      setPrice(await estimate(`/api/studio/projects/${project.id}/produce`, produceBody()));
+    } catch (e) {
+      setError(errorText(e, t.common.backendOffline));
+    }
+  }
+
   async function produce() {
     setError("");
     if (dirty && !(await save())) return;
     try {
-      const r = await post<{ job: Job }>(`/api/studio/projects/${project.id}/produce`, {
-        mode, image_provider: imageProvider, voice_provider: voiceProvider, voice, voice_style: voiceStyle,
-        video_provider: mode === "auto" ? videoProvider : "none", resolution, burn_subtitles: burn,
-        music_asset_id: music || null, music_volume: musicVolume, regenerate,
-      });
+      const r = await paidPost<{ job: Job }>(`/api/studio/projects/${project.id}/produce`, produceBody());
       setProdJob(r.job);
       const done = await waitForJob(r.job.id, setProdJob, 2500);
+      if (done.status === "error") setError(done.error || t.common.error);
       if (done.status === "done") {
         apply(done.result.project);
         onChanged();
@@ -368,19 +432,55 @@ function ProjectView({ initial, onChanged, onDeleted }: { initial: Project; onCh
           </div>
         </div>
         {project.demo && <div className="notice" style={{ marginTop: 14, marginBottom: 0 }}><Icon name="sparkles" size={16} /> {t.common.demoResult}</div>}
-        {(project.characters?.length > 0 || project.style_guide) && (
+        {project.style_guide && (
           <details className="more" style={{ marginTop: 14 }}>
-            <summary>{t.studio.characters} · {t.studio.styleGuide}</summary>
-            {project.style_guide && <p className="small muted">{project.style_guide}</p>}
-            <div className="characters">
-              {project.characters.map((c) => (
-                <div className="character" key={c.name}><b>{c.name}</b><span>{c.description}</span></div>
-              ))}
-            </div>
+            <summary>{t.studio.styleGuide}</summary>
+            <p className="small muted">{project.style_guide}</p>
           </details>
         )}
       </Card>
       <ErrorBox error={error} />
+
+      <Card>
+        <div className="card-head">
+          <h2><Icon name="user" /> {t.studio.charactersTitle}</h2>
+          <button onClick={() => { setCharacters([...characters, { name: "", description: "", ref_asset_id: null }]); setDirty(true); }}>
+            <Icon name="plus" size={16} /> {t.studio.addCharacter}
+          </button>
+        </div>
+        <p className="muted small" style={{ marginTop: -6 }}>{t.studio.charactersHint}</p>
+        <div className="char-grid">
+          {characters.map((c, i) => {
+            const ref = c.ref_asset_id ? assets[c.ref_asset_id] : null;
+            const working = busy[`char-${i}`];
+            return (
+              <div className="char-card" key={i}>
+                <div className="char-ref">
+                  {ref ? <img src={mediaUrl(ref)} alt={c.name} /> : <span className="muted small"><Icon name="user" size={26} /><br />{t.studio.noRef}</span>}
+                  {ref?.meta?.demo ? <span className="tag demo">demo</span> : null}
+                </div>
+                <div className="char-fields">
+                  <input value={c.name} placeholder={t.studio.characterName} onChange={(e) => editCharacter(i, { name: e.target.value })} />
+                  <textarea rows={3} value={c.description} placeholder={t.studio.characterDesc}
+                    onChange={(e) => editCharacter(i, { description: e.target.value })} />
+                  <div className="scene-tools">
+                    <button disabled={!!working || !c.name.trim()} onClick={() => characterRef(i)}>
+                      <Icon name="wand" size={14} /> {working ? "…" : t.studio.genRef}
+                    </button>
+                    <label className="upload-btn"><Icon name="upload" size={14} /> {t.studio.uploadRef}
+                      <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadRef(i, e.target.files[0])} />
+                    </label>
+                    <button className="ghost danger icon-btn" title={t.common.delete}
+                      onClick={() => { setCharacters(characters.filter((_, j) => j !== i)); setDirty(true); }}>
+                      <Icon name="trash" size={14} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
 
       <div className="card-head" style={{ marginTop: 6 }}>
         <h2><Icon name="film" /> {t.studio.scenes}</h2>
@@ -423,6 +523,15 @@ function ProjectView({ initial, onChanged, onDeleted }: { initial: Project; onCh
                 <Field label={t.studio.narration}>
                   <textarea rows={3} value={sc.narration} onChange={(e) => edit(i, { narration: e.target.value })} />
                 </Field>
+                {characters.some((c) => c.name.trim()) && (
+                  <div className="chips" aria-label={t.studio.sceneCharacters}>
+                    <span className="muted small">{t.studio.sceneCharacters}:</span>
+                    {characters.filter((c) => c.name.trim()).map((c) => (
+                      <button key={c.name} className={`chip ${(sc.characters || []).includes(c.name) ? "on" : ""}`}
+                        onClick={() => toggleSceneCharacter(i, c.name)}>{c.name}</button>
+                    ))}
+                  </div>
+                )}
                 <div className="scene-row">
                   <Field label={`${t.studio.duration} (${t.common.seconds})`}>
                     <input type="number" min={2} max={60} value={sc.duration_seconds} onChange={(e) => edit(i, { duration_seconds: Number(e.target.value) })} />
@@ -476,12 +585,18 @@ function ProjectView({ initial, onChanged, onDeleted }: { initial: Project; onCh
               </div>
             </Field>
             {vp && <div className="notice"><Icon name="alert" size={16} /> {fmt(t.studio.videoCost, { note: vp.note, sec: Math.round(total) })}</div>}
+            {vp && (
+              <label className="check" title={t.studio.imageToVideoHint}>
+                <input type="checkbox" checked={imageToVideo} onChange={(e) => setImageToVideo(e.target.checked)} /> {t.studio.imageToVideo}
+                <span className="muted small"> — {t.studio.imageToVideoHint}</span>
+              </label>
+            )}
             <div className="row4">
-              {videoProvider === "none" && (
+              {(videoProvider === "none" || imageToVideo) && (
                 <Field label={t.studio.imageModel}>
                   <select value={imageProvider} onChange={(e) => setImageProvider(e.target.value as "gemini" | "openai")}>
                     <option value="gemini">Gemini (Google)</option>
-                    <option value="openai">gpt-image-1 (OpenAI)</option>
+                    <option value="openai">GPT-Image (OpenAI)</option>
                   </select>
                 </Field>
               )}
@@ -498,8 +613,8 @@ function ProjectView({ initial, onChanged, onDeleted }: { initial: Project; onCh
                   setVoiceProvider(v);
                   if (v !== "none") setVoice(voices[v]?.[0] ?? "");
                 }}>
-                  <option value="openai">OpenAI TTS</option>
                   <option value="gemini">Gemini TTS</option>
+                  <option value="openai">OpenAI TTS</option>
                   <option value="none">{t.studio.noVoice}</option>
                 </select>
               </Field>
@@ -532,10 +647,23 @@ function ProjectView({ initial, onChanged, onDeleted }: { initial: Project; onCh
         </div>
         <label className="check"><input type="checkbox" checked={burn} onChange={(e) => setBurn(e.target.checked)} /> {t.common.burnSubs}</label>
         {mode === "auto" && <label className="check"><input type="checkbox" checked={regenerate} onChange={(e) => setRegenerate(e.target.checked)} /> {t.studio.regenerate}</label>}
-        <button className="primary big" disabled={producing || (mode === "manual" && missingVisual > 0)} onClick={produce}>
-          <Icon name="play" size={17} /> {producing ? t.studio.producing : t.studio.produce}
-        </button>
+        {mode === "auto" && characters.length > 0 && (
+          <label className="check"><input type="checkbox" checked={characterRefs} onChange={(e) => setCharacterRefs(e.target.checked)} /> {t.studio.characterRefs}</label>
+        )}
+        {price && (
+          <div className="notice price-line">
+            <Icon name="alert" size={16} />
+            {price.paid_items === 0 ? t.studio.priceFree : fmt(t.studio.priceLine, { usd: usd(price.total_usd), n: price.paid_items })}
+          </div>
+        )}
+        <div className="row-btns">
+          <button className="primary big" disabled={producing || (mode === "manual" && missingVisual > 0)} onClick={produce}>
+            <Icon name="play" size={17} /> {producing ? t.studio.producing : t.studio.produce}
+          </button>
+          {mode === "auto" && <button disabled={producing} onClick={checkPrice}>{t.studio.checkPrice}</button>}
+        </div>
         <JobBar job={prodJob && prodJob.status !== "done" ? prodJob : null} />
+        {prodJob?.status === "done" && <CostLine cost={prodJob.result?.cost} />}
       </Card>
 
       {output && (
