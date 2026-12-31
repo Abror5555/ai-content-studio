@@ -6,6 +6,10 @@ it to YouTube and Instagram. Made for cartoons, fairy tales, explainers and Shor
 
 [O'zbekcha README](https://github.com/Abror5555/ai-content-studio/blob/main/README.md) · [Changelog](https://github.com/Abror5555/ai-content-studio/blob/main/CHANGELOG.md) · [Security](https://github.com/Abror5555/ai-content-studio/blob/main/SECURITY.md) · MIT license
 
+> **Status: beta.** Demo mode, montage and the security layer are tested automatically on Linux and Windows. The paid AI
+> integrations follow the providers' documentation but have not been fully tested with real keys yet. Set a monthly
+> spending limit with your provider.
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/images/pipeline.svg?sanitize=true" alt="How it works: idea → script → images, voice, video → montage → publish" width="100%">
 </p>
@@ -108,7 +112,7 @@ checked against the official docs).
 2. Run `ai-content-studio --host 0.0.0.0` — the browser opens with the token and remembers it.
 3. In the APK: Settings → backend URL `http://<computer IP>:8000` and the same token.
 
-The signed APK is on GitHub Releases. To use it away from home, expose the backend through a VPS or a tunnel; the
+No prebuilt APK ships with 0.3.0: build it from `web/android` (docs/RELEASE.md). To use it away from home, expose the backend through a VPS or a tunnel; the
 token is mandatory. Details: [SECURITY.md](https://github.com/Abror5555/ai-content-studio/blob/main/SECURITY.md).
 
 ## Moving from v0.2

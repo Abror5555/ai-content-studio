@@ -2,7 +2,7 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/), versiyalar [SemVer](https://semver.org/).
 
-## [0.3.0] — chiqarilmagan / unreleased
+## [0.3.0] — 2026-12-31
 
 ### Qo'shildi / Added
 - **PyPI paketi:** `pip install ai-content-studio` va bitta `ai-content-studio` buyrug'i (server + brauzer). Veb-ilova
@@ -16,7 +16,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versiyalar [SemVer](htt
   qayta to'lanmaydi; "Davom ettirish" tugmasi.
 - Subtitr shriftlari paket ichida: lotin (o'zbek ʻ), kirill, arab, xitoy.
 - `--import-v02` (eski ma'lumotlarni ko'chirish), `--data-dir`, `--no-browser`, `#token=` bilan brauzer ochish.
-- GitHub Actions: testlar (Linux, Windows), toza muhit sinovi, PyPI'ga Trusted Publishing, imzolangan APK.
+- GitHub Actions: testlar (Linux, Windows), toza muhit sinovi, PyPI'ga Trusted Publishing, imzolangan APK workflow'i (APK bu relizga kirmagan).
 
 ### O'zgardi / Changed
 - **Montaj qayta yozildi:** har klip va o'tish alohida FFmpeg buyrug'ida, bo'laklar keshlanadi. 20 daqiqalik film

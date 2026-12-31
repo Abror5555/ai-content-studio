@@ -6,6 +6,9 @@ Instagram'ga joylaysiz. Multfilm, ertak, ta'limiy va qisqa (Shorts/Reels) videol
 
 [English README](https://github.com/Abror5555/ai-content-studio/blob/main/README.en.md) · [O'zgarishlar](https://github.com/Abror5555/ai-content-studio/blob/main/CHANGELOG.md) · [Xavfsizlik](https://github.com/Abror5555/ai-content-studio/blob/main/SECURITY.md) · MIT litsenziya
 
+> **Holat: beta.** Demo rejim, montaj va himoya Linux hamda Windows'da avtomatik sinovdan o'tgan. Pullik AI xizmatlari bilan
+> ulanish hujjatlar bo'yicha yozilgan, haqiqiy kalitlar bilan hali to'liq sinalmagan. Provayder kabinetida oylik limit qo'ying.
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/Abror5555/ai-content-studio/main/docs/images/pipeline.svg?sanitize=true" alt="Qanday ishlaydi: g'oya → ssenariy → rasm, ovoz, video → montaj → joylash" width="100%">
 </p>
@@ -108,7 +111,7 @@ hujjatlar bilan tekshirilgan sana ham shu yerda).
 2. `ai-content-studio --host 0.0.0.0` — brauzer token bilan ochiladi va uni eslab qoladi.
 3. Telefonda APK ni oching: Sozlamalar → backend manzili `http://<kompyuter IP>:8000` va o'sha token.
 
-APK GitHub Releases'da (imzolangan). Uydan tashqarida ishlatish uchun backend'ni VPS yoki tunnel orqali chiqaring;
+Tayyor APK 0.3.0 ga kirmagan: uni `web/android` dan o'zingiz yig'asiz (docs/RELEASE.md). Uydan tashqarida ishlatish uchun backend'ni VPS yoki tunnel orqali chiqaring;
 token majburiy. Batafsil: [SECURITY.md](https://github.com/Abror5555/ai-content-studio/blob/main/SECURITY.md).
 
 ## v0.2 dan o'tish

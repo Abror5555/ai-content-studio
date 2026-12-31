@@ -16,6 +16,7 @@
 | 11. Video material | ◐ qisman | — | `docs/video/BRIEF.md` (o'lchangan raqamlar), 9 skrinshot; multfilm — haqiqiy kalit va ruxsatingiz kerak |
 | 12. Yakuniy | ✅ | 133/133 | Bajarilganlik ro'yxati quyida, `docs/REAL_KEYS_TEST.md` (sinov ro'yxati va narx) |
 | 13. Mustaqil tekshiruv tuzatishlari | ✅ bajarildi | 266/266 (119 narx, 12 reliz) | Har sifat narxi alohida, noma'lum narx → tasdiq; publish.yml teg/versiya himoyasi; README to'liq https; telefon 390 px; git-sync.bat `.github` ni tiklaydi |
+| 14. Reliz 0.3.0 | ◐ tayyorlandi | GitHub CI: Linux va Windows yashil | Versiya 0.3.0, README'da beta holati, APK ishi `ANDROID_RELEASE` bilan yoqiladi. Haqiqiy kalitlar bilan sinov egasining qarori bilan qoldirildi |
 
 ## 1-bosqich tafsilotlari (2026-12-31)
 

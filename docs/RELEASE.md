@@ -38,6 +38,8 @@ GitHub → repo → **Settings → Secrets and variables → Actions → New rep
 | `ANDROID_KEY_ALIAS` | `acs` (yoki o'zingiz bergan nom) |
 | `ANDROID_KEY_PASSWORD` | kalit paroli (keytool alohida so'ramagan bo'lsa keystore paroli bilan bir xil) |
 
+So'ng shu sahifaning **Variables** bo'limida `ANDROID_RELEASE` = `true` qo'shing. Usiz APK ishi relizda o'tkazib yuboriladi.
+
 ## 3. Har reliz
 
 1. `src/ai_content_studio/__init__.py` da `__version__` ni yangilang (masalan `0.3.0`), `CHANGELOG.md` ga yozing.

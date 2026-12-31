@@ -16,6 +16,9 @@ on:
 
 jobs:
   apk:
+    # Reliz paytida faqat ANDROID_RELEASE=true (Settings → Variables) bo'lsa ishlaydi: keystore hali sozlanmagan bo'lsa
+    # reliz xato bermaydi, ish o'tkazib yuboriladi.
+    if: github.event_name != 'release' || vars.ANDROID_RELEASE == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write  # APK ni Release'ga biriktirish uchun
