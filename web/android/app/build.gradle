@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+// Reliz imzosi va versiya muhit o'zgaruvchilaridan (CI: .github/workflows/android.yml, GitHub Secrets).
+// Kalit fayli va parollar repo'da saqlanmaydi. O'zgaruvchilar bo'lmasa release APK imzosiz yig'iladi.
+def env = System.getenv()
+def releaseKeystore = env['ANDROID_KEYSTORE_FILE']
+
 android {
     namespace "uz.abror.aicontentstudio"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +12,8 @@ android {
         applicationId "uz.abror.aicontentstudio"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode((env['ANDROID_VERSION_CODE'] ?: '1') as int)
+        versionName(env['ANDROID_VERSION_NAME'] ?: '1.0')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +21,21 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (releaseKeystore) {
+                storeFile file(releaseKeystore)
+                storePassword env['ANDROID_KEYSTORE_PASSWORD']
+                keyAlias env['ANDROID_KEY_ALIAS']
+                keyPassword env['ANDROID_KEY_PASSWORD'] ?: env['ANDROID_KEYSTORE_PASSWORD']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseKeystore) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

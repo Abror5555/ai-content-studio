@@ -11,7 +11,7 @@
 | 6. Yangi imkoniyatlar | ✅ bajarildi | 125/125 (12 tasi yangi imkoniyatlar) | Qahramon namunalari, rasmdan video, narx taxmini + tasdiq (409), sarf xulosasi |
 | 7. Veb | ✅ bajarildi | 126/126; `tsc` + `next build` toza | Narx oynasi, Modellar bo'limi, qahramonlar bloki, davom ettirish, sarf, uz/ru/en, `#token=` |
 | 8. PyPI va CI | ✅ bajarildi (CI GitHub'da hali ishlamagan) | 126/126; wheel + toza venv smoke (Linux) | `hatch_build.py` (web/out → wheel), tests.yml, publish.yml, `scripts/smoke.py` |
-| 9. APK | — | — | |
+| 9. APK | ✅ tayyorlandi (yig'ib ko'rilmagan) | — | `android.yml`, imzo GitHub Secrets'dan, `docs/RELEASE.md` |
 | 10. Ochiq kod | — | — | |
 | 11. Video material | — | — | |
 | 12. Yakuniy | — | — | |
@@ -150,6 +150,18 @@ O'lchovlar (konteyner: 2 CPU, 15 GB RAM; imageio-ffmpeg 9.0.2; sintetik 8 s lik 
   `twine check`, keyin `environment: pypi`, `id-token: write`, `pypa/gh-action-pypi-publish@release/v1`
   (uzdublyaj namunasi). Action versiyalari uzdublyaj bilan bir xil; `setup-node@v7` rasmiy README'dan.
 - `imageio-ffmpeg>=0.8.2` (Linux va Windows binarlari shu versiyada tekshirilgan).
+
+## 9-bosqich tafsilotlari (2026-12-31)
+
+- `web/android/app/build.gradle`: release imzosi va versiya muhit o'zgaruvchilaridan (`ANDROID_KEYSTORE_FILE`,
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_VERSION_CODE/NAME`). Kalit va
+  parollar repo'da yo'q; o'zgaruvchilar bo'lmasa release imzosiz yig'iladi.
+- `.github/workflows/android.yml`: Release chiqqanda veb → `cap sync` → JDK 21 → keystore secret'dan → `assembleRelease`
+  → `apksigner verify` → APK va `.sha256` Release'ga (`gh release upload`). Qo'lda ishga tushirsa — faqat artifact.
+  Teg `v0.3.0` → versionName 0.3.0, versionCode 300. Keystore fayli oxirida o'chiriladi.
+- `docs/RELEASE.md`: PyPI Trusted Publisher, keystore yaratish (keytool + base64), GitHub Secrets, reliz qadamlari.
+- **Sinalmagan:** APK yig'ilishi. Konteynerda Gradle va Maven Central serverlari tarmoq sozlamalarida yopiq, shuning
+  uchun `assembleRelease` bu yerda ishga tushirilmadi. Birinchi sinov — GitHub'da qo'lda "Run workflow".
 
 ## Sinalmagan narsalar
 
